@@ -46,6 +46,7 @@ button{cursor:pointer}
   <div class="tools">
     <button class="tbtn" id="bFilter" aria-expanded="false" aria-controls="filters" title="Filter by type and region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lbl">Filter</span></button>
     <button class="tbtn" id="bList" aria-expanded="false" aria-controls="drawer" title="Browse all places (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M9 6h11M9 12h11M9 18h11"/></svg><span class="lbl">All places</span></button>
+    <button class="tbtn" id="bWalk" aria-pressed="true" title="Show or hide the walking pad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M8 12l3-4 4 2 3 3M11 8l-1 5"/></svg><span class="lbl">Walk</span></button>
     <button class="tbtn" id="bHide" aria-pressed="false" title="Hide the sign and just look (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Just look</span></button>
   </div>
 </header>
@@ -60,7 +61,26 @@ button{cursor:pointer}
 #curtain .e{opacity:.7;margin-top:8px;font-weight:500}
 #curtain .bar{width:min(320px,70vw);height:4px;background:rgba(255,255,255,.12);border-radius:4px;margin:26px auto 0;overflow:hidden}
 #curtain .bar i{display:block;height:100%;width:40%;background:var(--line);border-radius:4px;animation:slide 1.1s ease-in-out infinite}
-#blocked{position:absolute;inset:0;z-index:3;display:none;place-items:center;padding:24px;color:#fff;text-align:center;
+#walk{position:absolute;left:12px;bottom:34px;z-index:3;width:156px;background:rgba(14,16,19,.78);backdrop-filter:blur(8px);border-radius:16px;padding:8px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);user-select:none}
+body.nowalk #walk{display:none}
+.wk-top{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;font-weight:700;line-height:1.25;min-height:28px;padding:0 2px 6px}
+#wkDist{opacity:.85}
+.wk-home{border:0;border-radius:8px;background:#fff;color:var(--ink);font-size:12px;font-weight:900;padding:5px 7px;white-space:nowrap}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:44px;gap:4px;justify-content:center}
+.pad button{border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:700;display:grid;place-items:center;padding:0}
+.pad button:hover{background:rgba(255,255,255,.26)}
+.pad button:active{background:var(--line)}
+.pad .mid{background:var(--line);font-size:14px;line-height:1;gap:0}
+.pad .mid small{font-size:9.5px;font-weight:700;opacity:.9;margin-top:2px}
+.pad .mid[aria-pressed=true]{background:#fff;color:var(--ink);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,255,255,.25)}}
+.stride{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:6px;background:rgba(255,255,255,.08);border-radius:9px;padding:3px}
+.stride button{border:0;border-radius:7px;background:none;color:#fff;font-size:12px;font-weight:700;padding:6px 0;opacity:.75}
+.stride button[aria-checked=true]{background:#fff;color:var(--ink);opacity:1}
+#stepPill{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:rgba(14,16,19,.8);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#stepPill.on{opacity:1}
+@media(max-width:640px){#walk{width:128px;padding:6px;bottom:30px;left:8px}.pad{grid-template-columns:repeat(3,36px);grid-auto-rows:36px;gap:3px}.pad button{font-size:17px}.pad .mid small{display:none}.wk-top{font-size:10.5px}}
+#blocked{position:absolute;inset:0;z-index:4;display:none;place-items:center;padding:24px;color:#fff;text-align:center;
   background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--line) 38%,transparent),transparent 60%),var(--night)}
 body.blocked #blocked{display:grid}
 .bk{max-width:520px}
@@ -74,6 +94,7 @@ body.blocked #blocked{display:grid}
 </style>
 <main id="stage">
   <iframe id="pano" title="Street View panorama" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe>
+  <div id="stepPill" role="status"></div>
   <div id="blocked" role="alert">
     <div class="bk">
       <div class="bk-k">ここでは表示できません</div>
@@ -83,6 +104,17 @@ body.blocked #blocked{display:grid}
     </div>
   </div>
   <div id="curtain"><div class="dest"><div class="k" id="ck">日本</div><div class="e" id="ce">Finding somewhere wonderful…</div><div class="bar"><i></i></div></div></div>
+  <div id="walk" aria-label="Walk around this place">
+    <div class="wk-top"><span id="wkDist">You're at the spot</span><button id="wkHome" class="wk-home" hidden title="Back to the spot (R)">⟲ Back</button></div>
+    <div class="pad">
+      <button data-deg="315" aria-label="Walk north-west">↖</button><button data-deg="0" aria-label="Walk north (W)">↑</button><button data-deg="45" aria-label="Walk north-east">↗</button>
+      <button data-deg="270" aria-label="Walk west (A)">←</button><button id="wkWander" class="mid" aria-pressed="false" title="Wander on your own (F)"><span class="wico">▶</span><small>wander</small></button><button data-deg="90" aria-label="Walk east (D)">→</button>
+      <button data-deg="225" aria-label="Walk south-west">↙</button><button data-deg="180" aria-label="Walk south (S)">↓</button><button data-deg="135" aria-label="Walk south-east">↘</button>
+    </div>
+    <div class="stride" role="radiogroup" aria-label="Stride">
+      <button data-m="40" role="radio">Walk</button><button data-m="150" role="radio">Jog</button><button data-m="600" role="radio">Fly</button>
+    </div>
+  </div>
 </main>
 
 <style>
@@ -178,7 +210,7 @@ body.hide #sign{display:none}
         <a class="sbtn" id="gmaps" href="#" target="_blank" rel="noopener" title="Open this spot in Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="lbl">Maps</span></a>
         <button class="sbtn" id="share" title="Copy a link to this place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg><span class="lbl">Link</span></button>
       </div>
-      <div class="keys"><kbd>Space</kbd> somewhere new · <kbd>B</kbd> back · <kbd>H</kbd> hide sign · <kbd>/</kbd> search · drag the view to look around</div>
+      <div class="keys"><kbd>Space</kbd> somewhere new · <kbd>B</kbd> back · <kbd>H</kbd> hide sign · <kbd>W A S D</kbd> walk · <kbd>F</kbd> wander · <kbd>R</kbd> return · <kbd>/</kbd> search</div>
     </div>
     <div id="map" aria-label="Map of Japan: every dot is a place; click one to go there"><svg id="mapSvg" role="img"></svg><div id="seenCap"></div></div>
   </div>
@@ -402,7 +434,486 @@ const SPOTS = [
 ["Irabu Bridge","伊良部大橋","Okinawa","coast",24.796288,125.24106,"At 3.5 km, the longest toll-free bridge in Japan, across Miyako's blue water."],
 ["Nakagusuku Castle","中城城跡","Okinawa","memory",26.283501,127.799671,"Curving limestone walls of a 15th-century gusuku, older than most castles on the mainland."],
 ["Sēfa Utaki","斎場御嶽","Okinawa","shrine",26.172066,127.826474,"The most sacred site of the Ryukyu Kingdom: a triangular gap between two huge rocks facing a holy island."],
-["American Village, Chatan","美浜アメリカンビレッジ","Okinawa","weird",26.315877,127.754007,"A seaside mall built in the style of American suburbs, with a Ferris wheel, near the US bases."]
+["American Village, Chatan","美浜アメリカンビレッジ","Okinawa","weird",26.315877,127.754007,"A seaside mall built in the style of American suburbs, with a Ferris wheel, near the US bases."],
+["Asahidake","旭岳 姿見の池","Hokkaido","nature",43.663672,142.854302,"Hokkaido's highest peak at 2,291 m. Fumaroles steam beside a small pond near the top of the ropeway."],
+["Lake Tōya","洞爺湖","Hokkaido","nature",42.547204,140.766324,"A round caldera lake with an island in the middle and an active volcano, Mt. Usu, on its shore."],
+["Shōwa-shinzan","昭和新山","Hokkaido","nature",42.542984,140.864886,"A lava dome that rose out of a wheat field between 1943 and 1945. The local postmaster tracked its growth by hand."],
+["Lake Shikotsu","支笏湖","Hokkaido","nature",42.757024,141.324571,"One of Japan's deepest lakes at 363 m, and the northernmost that never freezes over."],
+["Sunayu, Lake Kussharo","砂湯","Hokkaido","nature",43.624472,144.359876,"Dig into the beach and hot water wells up through the sand. Japan's largest caldera lake."],
+["Lake Akan","阿寒湖","Hokkaido","nature",43.457259,144.104015,"Home of marimo — rare algae that grow into velvety green balls on the lake floor."],
+["Akanko Ainu Kotan","阿寒湖アイヌコタン","Hokkaido","weird",43.433669,144.089847,"Hokkaido's largest Ainu village: a street of wood-carving shops and a theatre for traditional dance."],
+["Upopoy","ウポポイ 民族共生象徴空間","Hokkaido","memory",42.557789,141.363506,"Japan's national museum of the Ainu, the indigenous people of the north, opened in 2020."],
+["Ōdōri Park","大通公園","Hokkaido","city",43.060752,141.354431,"A 1.5 km strip of park through central Sapporo, home of the Snow Festival every February."],
+["Moerenuma Park","モエレ沼公園","Hokkaido","weird",43.122833,141.427711,"A former rubbish dump turned into geometric hills and a glass pyramid, designed by Isamu Noguchi."],
+["Sapporo Beer Museum","サッポロビール博物館","Hokkaido","old",43.071467,141.368912,"Red-brick brewery buildings from 1890, stamped with the red star of Hokkaido's pioneers."],
+["Mt. Moiwa","藻岩山 山頂展望台","Hokkaido","city",43.022197,141.32246,"A summit deck above Sapporo's grid of lights."],
+["Historical Village of Hokkaido","北海道開拓の村","Hokkaido","old",43.048224,141.496995,"Over 50 relocated frontier buildings, from herring houses to a horse-drawn tram."],
+["Goryōkaku","五稜郭","Hokkaido","memory",41.796925,140.756784,"A star-shaped Western-style fort and the site of the last battle of the Boshin War in 1869."],
+["Mt. Hakodate","函館山 展望台","Hokkaido","city",41.75946,140.704652,"Its night view shows Hakodate pinched between two bays like an hourglass."],
+["Hakodate Morning Market","函館朝市","Hokkaido","city",43.071754,141.322128,"Crab, sea urchin and squid — you can catch your own squid from a tank."],
+["Kanemori Red Brick Warehouses","金森赤レンガ倉庫","Hokkaido","old",41.766493,140.716378,"Harbour warehouses from 1887, now shops along Hakodate Bay."],
+["Hakodate Orthodox Church","函館ハリストス正教会","Hokkaido","shrine",41.762791,140.7122,"Japan's first Russian Orthodox church, rebuilt in 1916 with green onion domes."],
+["Otaru Music Box Museum","小樽オルゴール堂","Hokkaido","weird",43.190575,141.007838,"A hall of music boxes beside a steam clock that whistles every 15 minutes."],
+["Cape Erimo","襟裳岬","Hokkaido","coast",41.924633,143.249267,"A windswept cape where the Hidaka mountains run into the sea; seals live on the rocks below."],
+["Shikisai-no-Oka","四季彩の丘","Hokkaido","nature",43.529173,142.465082,"Rolling hills striped with flowers in Biei."],
+["Shirahige Falls","白ひげの滝","Hokkaido","nature",43.474559,142.639318,"Groundwater pours out of a cliff face into the blue Biei River."],
+["The Christmas Tree, Biei","クリスマスツリーの木","Hokkaido","weird",43.554386,142.444217,"A lone spruce in the middle of a field, shaped exactly like a Christmas tree."],
+["Ken and Mary Tree","ケンとメリーの木","Hokkaido","weird",43.609183,142.464196,"A poplar that became famous from a 1970s car advert."],
+["Himenuma, Rishiri","姫沼","Hokkaido","nature",45.226669,141.245531,"A forest pond reflecting Mt. Rishiri, a volcano that is almost the whole island."],
+["Cape Sukoton, Rebun","スコトン岬","Hokkaido","coast",45.46373,140.967736,"The northern tip of Rebun, the 'Island of Flowers'."],
+["Abashiri Prison Museum","博物館網走監獄","Hokkaido","memory",43.995245,144.229918,"A preserved Meiji prison whose inmates were forced to build Hokkaido's first roads."],
+["Kamuiwakka Hot Falls","カムイワッカ湯の滝","Hokkaido","nature",44.151714,145.133703,"A river of hot spring water in Shiretoko that you climb barefoot."],
+["Furepe Falls","フレペの滝","Hokkaido","nature",44.097068,145.014771,"'Maiden's Tears': groundwater falling straight off a cliff into the Sea of Okhotsk."],
+["Kushiro Marsh","釧路市湿原展望台","Hokkaido","nature",43.073932,144.320579,"Japan's largest wetland and home of the red-crowned crane."],
+["Tsurui-Itō Tanchō Sanctuary","鶴居・伊藤タンチョウサンクチュアリ","Hokkaido","nature",43.22816,144.331376,"In winter wild red-crowned cranes dance in this snowy field."],
+["Lake Onneto","オンネトー","Hokkaido","nature",43.384511,143.968807,"A small lake that changes colour beneath the volcano Meakan-dake."],
+["Mt. Iō, Kawayu","硫黄山 川湯","Hokkaido","nature",43.610341,144.438934,"A sulphur mountain hissing yellow steam vents right beside the car park."],
+["Shimamui Coast","島武意海岸","Hokkaido","coast",43.374103,140.478573,"A tunnel through the rock opens onto 'Shakotan Blue' water."],
+["Former Hokkaido Government Office","北海道庁旧本庁舎","Hokkaido","old",43.063919,141.347972,"The 'Red Brick Office', a neo-baroque building from 1888."],
+["Shiroi Koibito Park","白い恋人パーク","Hokkaido","weird",43.08861,141.27167,"A biscuit factory built like a Tudor fantasy castle, with a clock tower parade."],
+["Cape Chikyū","地球岬","Hokkaido","coast",42.30167,141.00194,"'Cape Earth' — 100 m cliffs where the horizon seems to curve."],
+["Nikka Whisky Yoichi","ニッカウヰスキー余市蒸溜所","Hokkaido","weird",43.186833,140.79129,"A stone Scottish-style distillery from 1934, founded by a man who studied whisky in Scotland."],
+["Unkai Terrace, Tomamu","雲海テラス","Hokkaido","nature",43.077075,142.598892,"A mountaintop deck built to watch seas of cloud at dawn."],
+["Asahikawa Ramen Village","あさひかわラーメン村","Hokkaido","city",43.78194,142.41444,"Eight ramen shops in one alley in the home of Asahikawa shōyu ramen."],
+["Kaminoko-ike","神の子池","Hokkaido","nature",43.645252,144.549801,"'Pond of the God's Child': a tiny cobalt pond fed by water seeping from Lake Mashū."],
+["Nabetsuru Rock, Okushiri","鍋釣岩","Hokkaido","coast",42.166319,139.517706,"A rock arch off Okushiri shaped like the handle of a pot."],
+["Kōfuku Station","旧幸福駅","Hokkaido","memory",42.745315,143.16167,"A closed station named 'Happiness'. Couples pin up tickets from 'Love to Happiness'."],
+["Taushubetsu Bridge","タウシュベツ川橋梁","Hokkaido","rail",43.41547,143.189408,"A concrete railway arch that sinks into a reservoir each year and reappears in winter."],
+["Wakkanai Station","稚内駅","Hokkaido","rail",45.417141,141.677121,"The northernmost railway station in Japan."],
+["Mt. Yōtei","羊蹄山","Hokkaido","nature",42.804786,140.687449,"'Ezo Fuji', a near-perfect volcanic cone rising above Niseko."],
+["Moai of Makomanai Takino","真駒内滝野霊園 モアイ像","Hokkaido","weird",42.92792,141.37661,"Rows of Moai and a replica Stonehenge in a cemetery outside Sapporo."],
+["Asahiyama Zoo","旭山動物園","Hokkaido","weird",43.768971,142.479132,"A zoo famous for its winter penguin walks and see-through seal tube."],
+["Matsumae Castle","松前城","Hokkaido","old",41.42988,140.108429,"The last Japanese-style castle built in Japan (1854), at Hokkaido's southern tip."],
+["Ōnuma Park","大沼公園","Hokkaido","nature",41.998749,140.690374,"A lake of over 100 islets linked by footbridges, beneath Mt. Komagatake."],
+["Fukiage Rotenburo","吹上露天の湯","Hokkaido","nature",43.429656,142.637305,"A free wild hot spring pool in the forest below Mt. Tokachi."],
+["Todowara, Notsuke","トドワラ","Hokkaido","coast",43.581151,145.326216,"A dead forest of fir stumps on a 26 km sand spit, slowly vanishing into the sea."],
+["Kitahama Station","北浜駅","Hokkaido","rail",43.958395,144.352605,"A tiny station on the Okhotsk coast where drift ice comes right up to the platform."],
+["Yūbari Coal Mine Museum","夕張市石炭博物館","Hokkaido","memory",43.068403,141.989122,"In a coal town that went bankrupt in 2007, a museum takes you down a real mine shaft."],
+["Lake Mashū Third Observatory","摩周湖 第三展望台","Hokkaido","nature",43.58329,144.50363,"A quieter viewpoint over the caldera and its island, Kamuishu."],
+["Otaru Sakaimachi Street","堺町通り","Hokkaido","city",43.193841,141.006402,"A street of glassworks and old merchant houses from Otaru's boom years."],
+["Esashi Kamome Island","かもめ島","Hokkaido","coast",41.867166,140.114007,"An island that was once the base of the herring trade, with a sacred stone pillar."],
+["Tenninkyō Hagoromo Falls","天人峡 羽衣の滝","Hokkaido","nature",43.626168,142.787154,"A seven-step waterfall falling 270 m in Daisetsuzan."],
+["Kitakitsune Farm","北きつね牧場","Hokkaido","weird",43.755906,143.497813,"A farm in Kitami where Ezo red foxes wander around you."],
+["Sannai-Maruyama","三内丸山遺跡","Aomori","memory",40.810593,140.696726,"A 5,000-year-old Jōmon settlement with a reconstructed six-pillar wooden tower."],
+["Nebuta Museum Wa Rasse","ねぶたの家 ワ・ラッセ","Aomori","weird",40.829495,140.735628,"Giant illuminated paper warriors from Aomori's Nebuta summer festival."],
+["Lake Towada Maiden Statue","十和田湖 乙女の像","Aomori","nature",40.432874,140.889664,"A double caldera lake, with two bronze maidens by sculptor Kōtarō Takamura."],
+["Hakkōda Ropeway","八甲田ロープウェー","Aomori","nature",40.68079,140.831699,"In winter its fir trees freeze into 'snow monsters'. In 1902, 199 soldiers died on a training march here."],
+["Hotokegaura","仏ヶ浦","Aomori","coast",41.311702,140.804244,"White cliffs on the Shimokita coast weathered into shapes said to look like Buddhas."],
+["Aoike, Jūniko","十二湖 青池","Aomori","nature",40.563682,139.979698,"An ink-blue pond in the beech forests of the Shirakami mountains."],
+["Cape Tappi","龍飛崎","Aomori","coast",41.259692,140.342344,"The tip of Honshu, facing Hokkaido across the strait."],
+["Stairway National Route 339","階段国道339号","Aomori","weird",41.257775,140.343829,"The only national highway in Japan made of steps — 362 of them."],
+["Cape Ōma","大間崎","Aomori","coast",41.546504,140.912958,"The northernmost point of Honshu, with a monument to the famous Ōma tuna."],
+["Kizukuri Station","木造駅","Aomori","rail",40.802414,140.387974,"A station whose facade is a giant Jōmon clay figure. Its eyes light up when trains arrive."],
+["Tomb of Christ, Shingō","キリストの墓","Aomori","weird",40.454047,141.148694,"A village claims Jesus escaped to Japan, became a garlic farmer and died here at 106."],
+["Tsuta Pond","蔦沼","Aomori","nature",40.600831,140.949965,"A forest pond that glows red at sunrise in autumn."],
+["Mōtsū-ji","毛越寺","Iwate","shrine",38.987196,141.107521,"A 12th-century Pure Land garden around a pond, part of Hiraizumi's World Heritage site."],
+["Geibikei Gorge","猊鼻渓","Iwate","nature",38.989448,141.255452,"Boatmen pole flat boats up a cliff-walled gorge and sing on the way back."],
+["Jōdogahama","浄土ヶ浜","Iwate","coast",39.65056,141.98111,"'Pure Land Beach': white rock spikes standing in calm blue water."],
+["Kitayamazaki","北山崎","Iwate","coast",39.979353,141.956919,"200 m sea cliffs along the Sanriku coast."],
+["Tōno Furusato Village","遠野ふるさと村","Iwate","old",39.39601,141.540366,"L-shaped farmhouses where families lived under one roof with their horses."],
+["Kappa-buchi, Tōno","カッパ淵","Iwate","weird",39.35419,141.57053,"A stream where kappa — river goblins — are said to live. You can buy a licence to catch one."],
+["Megane Bridge, Miyamori","めがね橋 宮守","Iwate","rail",39.34711,141.3495,"A railway viaduct said to have inspired 'Night on the Galactic Railroad'."],
+["Tarō Kankō Hotel","たろう観光ホテル","Iwate","memory",39.73792,141.97583,"A hotel kept as a ruin after the 2011 tsunami overtopped the town's giant sea wall."],
+["Ishiwari-zakura","石割桜","Iwate","nature",39.70379,141.151232,"A 400-year-old cherry tree growing out of a split granite boulder in Morioka."],
+["Ryūsendō Cave","龍泉洞","Iwate","nature",39.84178,141.95594,"A limestone cave with some of the clearest underground lakes in the world."],
+["Zuihōden","瑞鳳殿","Miyagi","shrine",38.250448,140.866708,"The gilded mausoleum of Date Masamune, Sendai's one-eyed warlord."],
+["Sendai Castle Ruins","仙台城跡 伊達政宗騎馬像","Miyagi","old",38.253277,140.8568,"Date Masamune on horseback, looking out over the city he founded."],
+["Arahama Elementary School","震災遺構 仙台市立荒浜小学校","Miyagi","memory",38.222253,140.980792,"320 people survived the 2011 tsunami on its roof. The school is now a memorial."],
+["Ōkawa Elementary School","震災遺構 大川小学校","Miyagi","memory",38.54594,141.42836,"74 children died here in the 2011 tsunami. The ruined school is kept as a memorial."],
+["Naruko Gorge","鳴子峡","Miyagi","nature",38.729115,140.690962,"A gorge famous for its autumn colours, crossed by a railway tunnel."],
+["Zaō Fox Village","宮城蔵王キツネ村","Miyagi","weird",38.04083,140.53025,"A park where over 100 foxes of six kinds roam freely."],
+["Akiu Great Falls","秋保大滝","Miyagi","nature",38.275202,140.603494,"A 55 m waterfall in the hills west of Sendai."],
+["Shiogama Shrine","鹽竈神社","Miyagi","shrine",38.319146,141.012752,"A shrine of sailors and childbirth at the top of 202 stone steps."],
+["Namahage Museum","なまはげ館","Akita","weird",39.92917,139.76658,"A wall of masks of the namahage — ogres who burst into homes at New Year hunting lazy children."],
+["Lake Tazawa","田沢湖 たつこ像","Akita","nature",39.714095,140.634261,"Japan's deepest lake (423 m), with a golden statue of the legendary maiden Tatsuko."],
+["Dakigaeri Gorge","抱返り渓谷","Akita","nature",39.608129,140.651459,"A gorge of turquoise water crossed by a red suspension bridge."],
+["Godzilla Rock","ゴジラ岩","Akita","weird",39.858367,139.756182,"A rock on the Oga coast that looks like Godzilla breathing fire when the sun sets behind it."],
+["Mototaki Spring Falls","元滝伏流水","Akita","nature",39.159931,139.952426,"Groundwater from Mt. Chōkai seeps out across a mossy cliff."],
+["Haguro-san Five-storey Pagoda","羽黒山五重塔","Yamagata","shrine",38.70476,139.96761,"A 14th-century pagoda deep in a cedar forest on one of the three sacred mountains of Dewa."],
+["Haguro-san Stone Steps","羽黒山 石段","Yamagata","shrine",38.70416,139.97,"2,446 stone steps under 300-year-old cedars."],
+["Bunshōkan","文翔館","Yamagata","old",38.256637,140.341187,"A 1916 British-style prefectural office in Yamagata city."],
+["Mogami River","最上峡芭蕉ライン","Yamagata","nature",38.737984,140.149838,"Boat trips down the river the poet Bashō called fast and fierce."],
+["Kamo Aquarium","鶴岡市立加茂水族館","Yamagata","weird",38.761657,139.724668,"The world's largest collection of jellyfish species."],
+["Sankyo Warehouses","山居倉庫","Yamagata","old",38.91139,139.83681,"Rice warehouses from 1893 shaded by a row of zelkova trees."],
+["Zaō Onsen","蔵王温泉","Yamagata","nature",38.17,140.4,"A sulphur hot spring town below the ski slopes of the snow monsters."],
+["Tō-no-Hetsuri","塔のへつり","Fukushima","nature",37.27369,139.90589,"Riverside cliffs eroded into tower shapes, with a walkway along their base."],
+["Miharu Takizakura","三春滝桜","Fukushima","nature",37.40804,140.49983,"A 1,000-year-old weeping cherry, one of Japan's three great cherry trees."],
+["Sazae-dō","さざえ堂","Fukushima","old",37.50372,139.95597,"A 1796 wooden temple with a double-helix ramp, so climbers never meet those coming down."],
+["Spa Resort Hawaiians","スパリゾートハワイアンズ","Fukushima","weird",36.99403,140.81594,"A Hawaiian-themed resort a coal mine built in 1966 to save its town's jobs."],
+["Jōdodaira","浄土平","Fukushima","nature",37.72222,140.25417,"A road across a steaming volcanic wasteland in the Azuma mountains."],
+["Great East Japan Earthquake and Nuclear Disaster Memorial Museum","東日本大震災・原子力災害伝承館","Fukushima","memory",37.45814,141.02644,"A museum in Futaba about the 2011 earthquake, tsunami and nuclear accident."],
+["Hanamiyama Park","花見山公園","Fukushima","nature",37.73983,140.4945,"A farmer's hillside of flowering trees, opened to the public for free."],
+["Nisshinkan","會津藩校日新館","Fukushima","old",37.55883,139.94447,"A reconstruction of the Aizu domain's samurai school."],
+["Shinjuku Gyoen","新宿御苑","Tokyo","nature",35.68528,139.70972,"A former imperial garden mixing French, English and Japanese styles."],
+["Cat Street","キャットストリート","Tokyo","city",35.66618,139.70569,"A winding lane of boutiques built over a buried river between Harajuku and Shibuya."],
+["Omotesandō","表参道","Tokyo","city",35.66528,139.7125,"Tokyo's zelkova-lined avenue of flagship stores by famous architects."],
+["Shimokitazawa","下北沢","Tokyo","city",35.66153,139.67361,"A maze of thrift shops, small theatres and basement live-music clubs."],
+["Shibamata Taishakuten","柴又帝釈天","Tokyo","old",35.7584,139.8782,"A temple covered in astonishing wood carvings, at the end of an old-Tokyo shopping street."],
+["Nezu Shrine","根津神社","Tokyo","shrine",35.72021,139.76069,"A hill of azaleas and a small tunnel of red torii."],
+["Hie Shrine","日枝神社 千本鳥居","Tokyo","shrine",35.66746,139.47894,"A tunnel of red torii climbing a hill among Akasaka's office towers."],
+["Zōjō-ji","増上寺","Tokyo","shrine",35.65742,139.74828,"Rows of small Jizō statues in knitted hats, with Tokyo Tower rising behind."],
+["Kanda Myōjin","神田明神","Tokyo","shrine",35.70203,139.76789,"A shrine near Akihabara where people bring new computers to be blessed."],
+["Tsukiji Hongwan-ji","築地本願寺","Tokyo","weird",35.66647,139.77231,"A Buddhist temple built in an Indian style, with a pipe organ inside."],
+["Ueno Tōshō-gū","上野東照宮","Tokyo","shrine",35.71536,139.77058,"A gold-leafed shrine to Tokugawa Ieyasu in Ueno Park."],
+["Shinobazu Pond","不忍池","Tokyo","nature",35.71111,139.77222,"A pond covered in giant lotus leaves, with a temple on an island."],
+["Inokashira Park","井の頭恩賜公園","Tokyo","nature",35.69829,139.57147,"Swan boats and cherry trees on a pond in western Tokyo."],
+["Rikugien","六義園","Tokyo","nature",35.73306,139.74667,"An Edo-period garden recreating 88 scenes from famous poems."],
+["Hamarikyū Gardens","浜離宮恩賜庭園","Tokyo","nature",35.66,139.762,"A tidal garden ringed by the skyscrapers of Shiodome."],
+["Todoroki Valley","等々力渓谷","Tokyo","nature",35.60833,139.64806,"A forest ravine hidden in the middle of suburban Setagaya."],
+["teamLab Planets","チームラボプラネッツ TOKYO","Tokyo","weird",35.64908,139.78952,"A barefoot museum where you wade through water filled with digital koi."],
+["Tokyo Big Sight","東京ビッグサイト","Tokyo","weird",35.63016,139.79374,"An exhibition hall standing on four upside-down pyramids, home of the Comiket fan convention."],
+["Rainbow Bridge","レインボーブリッジ","Tokyo","city",35.63639,139.76361,"A suspension bridge across Tokyo Bay with a footpath you can walk."],
+["Fuji TV Building","フジテレビ本社ビル","Tokyo","weird",35.62694,139.77444,"Kenzo Tange's grid building with a titanium sphere hanging in the middle."],
+["Nihonbashi","日本橋","Tokyo","city",35.68373,139.77436,"The bridge from which all distances in Japan were measured, now buried under an expressway."],
+["Sengaku-ji","泉岳寺","Tokyo","memory",35.63772,139.73628,"Graves of the 47 rōnin, who avenged their master in 1703 and then took their own lives."],
+["Daigo Fukuryū Maru","第五福竜丸展示館","Tokyo","memory",35.65097,139.82628,"The tuna boat whose crew was caught in fallout from a US hydrogen bomb test in 1954."],
+["Ryōgoku Kokugikan","両国国技館","Tokyo","weird",35.69692,139.79353,"Japan's national sumo hall."],
+["Harmonica Yokochō","ハモニカ横丁","Tokyo","city",35.70306,139.57972,"A grid of tiny bars and stalls next to Kichijōji station."],
+["Shōwa Kinen Park","国営昭和記念公園","Tokyo","nature",35.70742,139.39431,"A vast park where hills turn into fields of flowers and avenues of yellow ginkgo."],
+["Mitake Gorge","御岳渓谷","Tokyo","nature",35.80144,139.18289,"A rocky river valley in Okutama, popular with kayakers."],
+["Ura-Sabaku, Izu Ōshima","裏砂漠","Tokyo","nature",34.72444,139.39444,"The only place in Japan officially called a desert — a black volcanic plain."],
+["Tokyu Kabukichō Tower","東急歌舞伎町タワー","Tokyo","weird",35.69586,139.70064,"A 2023 skyscraper of theatres and hotels shaped like a rising fountain."],
+["Tokyo International Forum","東京国際フォーラム","Tokyo","weird",35.6769,139.7642,"A glass atrium shaped like a ship's hull."],
+["National Art Center","国立新美術館","Tokyo","weird",35.665,139.72639,"Kisho Kurokawa's rippling glass wall in Roppongi."],
+["Kyū-Furukawa Gardens","旧古河庭園","Tokyo","old",35.74297,139.74669,"A stone Western mansion above a rose terrace and a Japanese pond garden."],
+["Odaiba Seaside Park","お台場海浜公園","Tokyo","coast",35.63081,139.77661,"A man-made beach facing Rainbow Bridge and the city."],
+["Meguro Sky Garden","目黒天空庭園","Tokyo","weird",35.65047,139.688,"A garden built on top of a looping motorway junction."],
+["Former Yasuda Garden & Earthquake Memorial","東京都慰霊堂","Tokyo","memory",35.69908,139.79606,"A memorial hall for the 1923 Great Kantō earthquake and the 1945 air raids."],
+["Cup Noodles Museum","カップヌードルミュージアム 横浜","Kanagawa","weird",35.45547,139.63886,"A museum to instant ramen where you design your own cup."],
+["Ōsanbashi Pier","大さん橋","Kanagawa","city",35.45167,139.64778,"A ferry terminal whose whole roof is a rolling wooden park."],
+["Yokohama Red Brick Warehouse","横浜赤レンガ倉庫","Kanagawa","city",35.45222,139.64278,"Customs warehouses from the 1910s turned into shops by the bay."],
+["Sankeien","三溪園","Kanagawa","old",35.41694,139.65889,"A garden filled with historic buildings moved from Kyoto, Kamakura and elsewhere."],
+["Hikawa Maru","氷川丸","Kanagawa","memory",35.44669,139.65126,"A 1930 ocean liner that survived the war as a hospital ship."],
+["Tsurugaoka Hachimangū","鶴岡八幡宮","Kanagawa","shrine",35.32609,139.55644,"Kamakura's main shrine, founded by Japan's first shogun."],
+["Hase-dera, Kamakura","長谷寺 鎌倉","Kanagawa","shrine",35.31247,139.53294,"A hillside temple of hydrangeas, sea views and thousands of small Jizō."],
+["Zeniarai Benten","銭洗弁財天宇賀福神社","Kanagawa","shrine",35.32576,139.54222,"Wash your money in this cave shrine's spring and it is said to multiply."],
+["Sarushima","猿島","Kanagawa","weird",35.28611,139.69417,"Tokyo Bay's only natural island: an old fort of moss-covered brick tunnels."],
+["Hakone Open-Air Museum","箱根彫刻の森美術館","Kanagawa","weird",35.24472,139.05151,"Giant sculptures on mountain lawns, including a tower of stained glass."],
+["Hakone Checkpoint","箱根関所","Kanagawa","memory",35.19236,139.02614,"A rebuilt Edo-period checkpoint on the Tōkaidō road."],
+["Hakone Tozan Railway","大平台駅","Kanagawa","rail",35.23861,139.07389,"A mountain railway that zig-zags up switchbacks through hydrangeas."],
+["Kawasaki Daishi","川崎大師","Kanagawa","shrine",35.53472,139.72944,"A temple famous for warding off bad luck, at the end of a street of candy shops."],
+["Kanamara Shrine","金山神社 川崎","Kanagawa","weird",35.53089,139.703,"Home of Kanamara Matsuri, the April 'Festival of the Steel Phallus'."],
+["Chichibu Shrine","秩父神社","Saitama","shrine",35.9976,139.08413,"A shrine with colourful carvings, including a chained dragon."],
+["Nagatoro Iwadatami","長瀞 岩畳","Saitama","nature",36.09178,139.117,"Flat 'rock tatami' along the Arakawa River."],
+["Hitsujiyama Park","羊山公園 芝桜の丘","Saitama","nature",35.98556,139.08875,"Fields of pink moss phlox in spring."],
+["Railway Museum","鉄道博物館","Saitama","rail",35.71636,139.77643,"Japan's biggest railway museum, with a turntable and old bullet trains."],
+["Kashiya Yokochō","菓子屋横丁","Saitama","old",35.92461,139.48106,"An alley of old-fashioned sweet shops in Kawagoe."],
+["Hikawa Shrine, Ōmiya","武蔵一宮 氷川神社","Saitama","shrine",35.91675,139.62973,"A shrine at the end of a 2 km avenue of zelkova trees."],
+["Inubōsaki Lighthouse","犬吠埼灯台","Chiba","coast",35.70778,140.86861,"A white lighthouse on the first point in mainland Kantō to see the sunrise."],
+["Chiba Urban Monorail","千葉都市モノレール 千葉駅","Chiba","rail",35.61306,140.11389,"The world's longest suspended monorail."],
+["Kashima Jingū","鹿島神宮","Ibaraki","shrine",35.96886,140.63149,"An ancient shrine in a primeval forest, with a deer park."],
+["Mt. Tsukuba","筑波山 女体山","Ibaraki","nature",36.22533,140.10686,"A twin-peaked mountain with views across the Kantō plain."],
+["Irohazaka","いろは坂","Tochigi","nature",36.73792,139.50197,"48 hairpin bends, one for each syllable of the old Japanese alphabet."],
+["Ryūzu Falls","竜頭の滝","Tochigi","nature",36.75882,139.45126,"A waterfall split in two by a rock, like a dragon's head."],
+["Tobu World Square","東武ワールドスクウェア","Tochigi","weird",36.80833,139.70908,"Over 100 world landmarks at 1:25 scale, from the Pyramids to the Empire State."],
+["Sesshōseki","殺生石","Tochigi","weird",37.1,140,"A rock said to hold a nine-tailed fox spirit. It split in two in 2022."],
+["Tomioka Silk Mill","富岡製糸場","Gunma","memory",36.25528,138.88778,"Japan's first modern silk mill (1872), now a World Heritage site."],
+["Doai Station","土合駅","Gunma","rail",36.83136,138.96711,"'Japan's mole station': 462 steps underground to the platform."],
+["Kitaguchi Hongū Fuji Sengen","北口本宮冨士浅間神社","Yamanashi","shrine",35.47075,138.79242,"The start of the pilgrims' trail up Mt. Fuji, under giant cedars."],
+["Fuji-Q Highland","富士急ハイランド","Yamanashi","weird",35.48764,138.77917,"Record-breaking roller coasters at the foot of Mt. Fuji."],
+["Narusawa Ice Cave","鳴沢氷穴","Yamanashi","nature",35.47479,138.66652,"A lava tube that stays frozen all year."],
+["Kuon-ji","身延山久遠寺","Yamanashi","shrine",35.3975,138.4164,"Head temple of Nichiren Buddhism, up a staircase of 287 steep steps."],
+["Iyashi no Sato Nenba","西湖いやしの里根場","Yamanashi","old",35.505,138.6615,"Thatched village rebuilt after a 1966 landslide, facing Fuji."],
+["Shiraito Falls","白糸の滝","Shizuoka","nature",36.41028,138.59222,"Hundreds of thin streams of Fuji groundwater pour from a 20 m cliff."],
+["Atami Sun Beach","熱海サンビーチ","Shizuoka","coast",35.09808,139.07669,"A beach in a hot spring resort city built on steep hills."],
+["Nirayama Reverberatory Furnace","韮山反射炉","Shizuoka","memory",35.03936,138.96203,"An iron-smelting furnace from 1857, built to cast cannons."],
+["Yume no Tsuribashi","夢の吊橋","Shizuoka","nature",35.18103,138.11228,"A swaying bridge over a turquoise reservoir in the Sumata gorge."],
+["Okuōikojō Station","奥大井湖上駅","Shizuoka","rail",35.16783,138.18077,"A station on a thin peninsula in the middle of a lake."],
+["Shin-Kanaya Station","新金谷駅","Shizuoka","rail",34.82618,138.137,"Steam trains still run every day on the Ōigawa Railway."],
+["Kunōzan Tōshō-gū","久能山東照宮","Shizuoka","shrine",34.96483,138.46758,"Tokugawa Ieyasu's first resting place, 1,159 steps above the sea."],
+["Nihondaira Yume Terrace","日本平夢テラス","Shizuoka","nature",34.97377,138.46574,"A wooden deck with Mt. Fuji across Shimizu harbour."],
+["Nakatajima Dunes","中田島砂丘","Shizuoka","nature",34.66056,137.73972,"Sand dunes on the Pacific where sea turtles lay eggs."],
+["Lake Suwa","諏訪湖","Nagano","nature",36.04917,138.08528,"A lake where ice ridges called 'the gods' crossing' form in cold winters."],
+["Suwa Taisha Kamisha","諏訪大社上社本宮","Nagano","shrine",35.99816,138.11947,"Its giant pillars are ridden down mountainsides in the Onbashira festival every six years."],
+["Togakushi Okusha Cedar Avenue","戸隠神社 奥社 杉並木","Nagano","shrine",36.74239,138.085,"A path through 400-year-old cedars to a mountain shrine."],
+["Kagami-ike","鏡池 戸隠","Nagano","nature",36.77028,138.055,"A mirror pond reflecting the jagged Togakushi range."],
+["Narai-juku","奈良井宿","Nagano","old",35.96528,137.81139,"A post town stretching a kilometre along the old Nakasendō road."],
+["Stone Church, Karuizawa","石の教会 内村鑑三記念堂","Nagano","weird",36.35631,138.58711,"A church of stone arches and glass in the forest."],
+["Utsukushigahara","美ヶ原高原 美しの塔","Nagano","nature",36.2258,138.10744,"A high plateau of cow pastures at 2,000 m."],
+["Daiō Wasabi Farm","大王わさび農場","Nagano","nature",36.33881,137.90911,"Wasabi grown in shallow spring-water beds beside watermills."],
+["Happō Pond","八方池","Nagano","nature",36.68722,137.75472,"An alpine pond reflecting the Hakuba peaks."],
+["Takatō Castle Park","高遠城址公園","Nagano","nature",35.83347,138.06231,"1,500 small pink 'Takatō' cherry trees."],
+["Ueda Castle","上田城跡公園","Nagano","old",36.40378,138.24442,"Home of the Sanada clan, who held off two Tokugawa armies."],
+["Taishō Pond","大正池","Nagano","nature",36.22972,137.61917,"A pond of dead trees formed when a 1915 eruption dammed the river."],
+["Senjōjiki Cirque","千畳敷カール","Nagano","nature",35.77861,137.81306,"A glacial bowl at 2,600 m reached by ropeway."],
+["Yahiko Shrine","彌彦神社","Niigata","shrine",37.70669,138.826,"A mountain shrine with a cable car to the summit."],
+["Kansui Park","富岩運河環水公園","Toyama","nature",36.70944,137.21333,"A canal park with a bridge of glass lookouts."],
+["Unazuki Station","宇奈月駅","Toyama","rail",36.815,137.58594,"Start of the Kurobe Gorge Railway's open-sided trolley trains."],
+["Toyama Glass Art Museum","富山市ガラス美術館","Toyama","weird",36.68858,137.21475,"Kengo Kuma's library and glass museum."],
+["Zuiryū-ji","高岡山瑞龍寺","Toyama","shrine",36.7356,137.0105,"A National Treasure Zen temple with a perfectly symmetrical layout."],
+["Takaoka Daibutsu","高岡大仏","Toyama","weird",36.74564,137.01719,"A bronze Buddha with a ring of halos on its head."],
+["Chirihama Beach Driveway","千里浜なぎさドライブウェイ","Ishikawa","coast",36.88897,136.76439,"An 8 km beach where cars can drive on the sand."],
+["Shiroyone Senmaida","白米千枚田","Ishikawa","nature",37.42544,136.99978,"About 1,000 tiny rice paddies stepping down to the sea. Damaged in the 2024 Noto earthquake."],
+["Mitsuke Island","見附島","Ishikawa","coast",37.39618,137.24729,"'Battleship Island' of Noto. Much of it collapsed in the 2024 earthquakes."],
+["Natadera","那谷寺","Ishikawa","shrine",36.31341,136.42039,"A temple carved into strange white rock, with a cave of rebirth."],
+["Nagamachi Samurai District","長町武家屋敷跡","Ishikawa","old",36.56367,136.65069,"Earthen walls of samurai houses, wrapped in straw in winter."],
+["Ōmichō Market","近江町市場","Ishikawa","city",36.57111,136.65639,"Kanazawa's 300-year-old seafood market."],
+["Tsuzumi Gate","鼓門","Ishikawa","weird",36.57828,136.64775,"A wooden gate in front of Kanazawa station shaped like a pair of hand drums."],
+["Tōjinbō","東尋坊","Fukui","coast",36.23778,136.12528,"Basalt sea cliffs 25 m high, infamous as well as beautiful."],
+["Fukui Prefectural Dinosaur Museum","福井県立恐竜博物館","Fukui","weird",36.08306,136.50667,"An egg-shaped museum in the town where most of Japan's dinosaurs were found."],
+["Maruoka Castle","丸岡城","Fukui","old",36.1523,136.2721,"One of the twelve original castle keeps, with a stone-tiled roof."],
+["Gifu Castle","岐阜城","Gifu","old",35.43407,136.78221,"Oda Nobunaga's castle on top of Mt. Kinka."],
+["Ōsu Kannon","大須観音","Aichi","shrine",35.15976,136.89951,"A temple at the head of Nagoya's busiest, oddest shopping arcades."],
+["Oasis 21","オアシス21","Aichi","weird",35.17083,136.90944,"A glass 'spaceship' roof filled with water, beside Nagoya TV Tower."],
+["Atsuta Jingū","熱田神宮","Aichi","shrine",35.12736,136.90867,"Said to house the sacred sword of the imperial regalia."],
+["Meiji Mura","博物館明治村","Aichi","old",35.34175,136.98925,"An open-air museum including the lobby of Frank Lloyd Wright's Imperial Hotel."],
+["SCMaglev and Railway Park","リニア・鉄道館","Aichi","rail",35.04895,136.85106,"Bullet trains and record-breaking maglevs under one roof."],
+["Toyokawa Inari Fox Mound","豊川稲荷 霊狐塚","Aichi","shrine",34.82452,137.39201,"A hillside packed with over 1,000 stone foxes."],
+["Momotarō Shrine","桃太郎神社","Aichi","weird",35.40526,136.9662,"A shrine to the Peach Boy, guarded by odd concrete ogres and animals."],
+["Tagata Shrine","田縣神社","Aichi","weird",35.31584,136.94116,"A fertility shrine packed with wooden phalluses, famous for its March festival."],
+["Cape Irago","伊良湖岬","Aichi","coast",34.58119,137.01538,"A sandy cape at the tip of the Atsumi peninsula."],
+["Byōdō-in","平等院","Kyoto","shrine",34.88929,135.80769,"The Phoenix Hall from 1053, pictured on the 10-yen coin."],
+["Sanjūsangen-dō","三十三間堂","Kyoto","shrine",34.98786,135.77173,"A 120 m hall holding 1,001 golden statues of Kannon."],
+["Kōdai-ji","高台寺","Kyoto","shrine",35.00076,135.78111,"A temple built by the widow of Toyotomi Hideyoshi, with a bamboo grove."],
+["Ninenzaka","二年坂","Kyoto","old",34.99647,135.78093,"A stepped lane of wooden shops climbing toward Kiyomizu-dera."],
+["Yasaka Pagoda","八坂の塔","Kyoto","old",34.99855,135.77924,"A five-storey pagoda rising over the tiled roofs of Higashiyama."],
+["Yasaka Shrine","八坂神社","Kyoto","shrine",35.00361,135.77861,"The shrine of the Gion festival, glowing with lanterns at night."],
+["Heian Jingū","平安神宮","Kyoto","shrine",35.01667,135.78222,"A giant red torii and a shrine built in 1895 for Kyoto's 1,100th birthday."],
+["Nanzen-ji Aqueduct","南禅寺 水路閣","Kyoto","shrine",35.01198,135.79439,"A Roman-style brick aqueduct running through a Zen temple."],
+["Eikan-dō","永観堂","Kyoto","shrine",35.01452,135.79529,"One of Kyoto's most famous temples for autumn leaves."],
+["Tō-ji","東寺","Kyoto","shrine",34.98036,135.74769,"Japan's tallest wooden pagoda at 55 m."],
+["Nishi Hongan-ji","西本願寺","Kyoto","shrine",34.99205,135.75161,"A vast temple with one of the largest wooden halls in Japan."],
+["Kyoto Station Building","京都駅ビル 大階段","Kyoto","weird",34.98546,135.75776,"A futuristic glass canyon with a 171-step staircase."],
+["Nishiki Market","錦市場","Kyoto","city",35.005,135.765,"'Kyoto's Kitchen' — a narrow covered street of pickles, tofu and fish."],
+["Pontochō","先斗町","Kyoto","city",35.00797,135.77111,"A narrow lane of restaurants between the Kamo River and Kiyamachi."],
+["Kamo River Delta","鴨川デルタ","Kyoto","nature",34.93142,135.73724,"Turtle-shaped stepping stones across the river."],
+["Shimogamo Shrine","下鴨神社 糺の森","Kyoto","shrine",35.03889,135.7725,"A shrine reached through an ancient forest called Tadasu no Mori."],
+["Kamigamo Shrine","上賀茂神社","Kyoto","shrine",35.06028,135.75278,"Two cone-shaped sand mounds in front of one of Kyoto's oldest shrines."],
+["Nijō Castle","二条城","Kyoto","old",35.01417,135.7475,"The shogun's Kyoto palace, with 'nightingale floors' that squeak to warn of intruders."],
+["Kyoto Imperial Palace","京都御所","Kyoto","old",35.0253,135.7622,"The emperors' home until 1869."],
+["Kifune Shrine","貴船神社","Kyoto","shrine",35.12172,135.76283,"Stone steps lined with red lanterns in a mountain valley."],
+["Kurama-dera","鞍馬寺","Kyoto","shrine",35.11806,135.77074,"A mountain temple where a young samurai is said to have learned swordsmanship from tengu."],
+["Sanzen-in","三千院","Kyoto","shrine",35.11982,135.83442,"Moss gardens and smiling stone Buddhas in the village of Ōhara."],
+["Tenryū-ji","天龍寺","Kyoto","shrine",35.01596,135.67377,"A Zen temple whose garden borrows the mountains of Arashiyama."],
+["Togetsukyō Bridge","渡月橋","Kyoto","nature",35.00958,135.66639,"'Moon-crossing bridge' over the river at Arashiyama."],
+["Saga-Toriimoto","嵯峨鳥居本","Kyoto","old",35.02704,135.66557,"A preserved village street of thatched houses."],
+["Giō-ji","祇王寺","Kyoto","shrine",35.02339,135.66675,"A tiny thatched temple surrounded by a moss garden."],
+["Nonomiya Shrine","野宮神社","Kyoto","shrine",35.01778,135.67417,"A small shrine with a rare black wooden torii."],
+["Daigo-ji","醍醐寺","Kyoto","shrine",34.9515,135.82178,"Kyoto's oldest building, a pagoda from 951."],
+["Torokko Saga Station","トロッコ嵯峨駅","Kyoto","rail",35.01874,135.68131,"Start of the open-air Sagano Romantic Train along the gorge."],
+["Kyoto Railway Museum","京都鉄道博物館","Kyoto","rail",34.9872,135.7425,"A working roundhouse full of steam locomotives."],
+["Gion Shirakawa","祇園白川 巽橋","Kyoto","city",35.0035,135.77505,"A willow-lined canal and the Tatsumi Bridge."],
+["Fushimi Sake District","伏見 十石舟乗り場","Kyoto","old",34.92688,135.76002,"Sake breweries and boats along a willow canal."],
+["Miyama Thatched Village","美山かやぶきの里","Kyoto","old",35.31429,135.62262,"Around 40 thatched farmhouses still lived in."],
+["Yasui Konpira-gū","安井金比羅宮","Kyoto","weird",34.99992,135.77578,"A stone covered in paper wishes. Crawl through its hole to cut off bad relationships."],
+["Kotohiki Beach","琴引浜","Kyoto","coast",35.69972,135.04194,"A beach whose sand squeaks when you walk on it."],
+["Hōryū-ji","法隆寺","Nara","shrine",34.61474,135.73417,"Home to some of the oldest wooden buildings in the world, from around 700."],
+["Yakushi-ji","薬師寺","Nara","shrine",34.66836,135.78431,"Twin pagodas: one 1,300 years old, one rebuilt in 1981."],
+["Kōfuku-ji Five-storey Pagoda","興福寺 五重塔","Nara","shrine",34.68325,135.83117,"The second-tallest pagoda in Japan, beside the deer park."],
+["Naramachi","ならまち","Nara","old",34.6778,135.83136,"Old merchant houses and charm-hung monkeys in Nara's old town."],
+["Yoshino Mountain","吉野山 下千本","Nara","nature",34.3564,135.8706,"A mountain covered with 30,000 cherry trees."],
+["Hase-dera, Nara","長谷寺 登廊","Nara","shrine",34.53589,135.90683,"A covered stairway of 399 steps lit by lanterns."],
+["Murō-ji","室生寺","Nara","shrine",34.53789,136.04061,"The 'women's Kōya', with Japan's smallest outdoor five-storey pagoda."],
+["Ishibutai Kofun","石舞台古墳","Nara","memory",34.46679,135.82615,"A giant stone burial chamber from the 7th century, stripped of its earth mound."],
+["Tanize Suspension Bridge","谷瀬の吊り橋","Nara","nature",34.10139,135.76278,"A 297 m footbridge swaying 54 m above the river."],
+["Ōmiwa Shrine","大神神社 大鳥居","Nara","shrine",34.52875,135.853,"A shrine with no main hall — the mountain itself is the god."],
+["Tanzan Shrine","談山神社","Nara","shrine",34.46589,135.86175,"A rare 13-storey wooden pagoda in maple woods."],
+["Mt. Wakakusa","若草山","Nara","nature",34.69111,135.85444,"A grassy hill set on fire each January."],
+["Kuromon Market","黒門市場","Osaka","city",34.66528,135.50694,"'Osaka's Kitchen': a covered market of grilled seafood and wagyu."],
+["Amerikamura","アメリカ村 三角公園","Osaka","city",34.67209,135.49796,"Osaka's youth district of thrift shops and street culture."],
+["Shitennō-ji","四天王寺","Osaka","shrine",34.6539,135.51645,"Founded in 593, one of Japan's oldest temples."],
+["Sumiyoshi Taisha","住吉大社 反橋","Osaka","shrine",34.61239,135.49378,"A steep arched bridge in front of a sailors' shrine."],
+["Namba Yasaka Shrine","難波八阪神社","Osaka","weird",34.66122,135.49669,"The stage is a giant lion's head with an open mouth."],
+["Maishima Incineration Plant","大阪市環境局 舞洲工場","Osaka","weird",34.69375,135.50211,"A rubbish incinerator dressed up as a fairy-tale palace by Friedensreich Hundertwasser."],
+["Hōzen-ji Yokochō","法善寺横丁","Osaka","city",34.66786,135.50264,"A stone alley of restaurants and a moss-covered Fudō statue splashed with water."],
+["Daisen Kofun","仁徳天皇陵古墳 拝所","Osaka","memory",34.56393,135.48731,"Japan's largest keyhole-shaped burial mound, attributed to Emperor Nintoku."],
+["Tenjinbashi-suji","天神橋筋商店街","Osaka","city",34.34361,134.05,"Japan's longest shopping street — 2.6 km under one roof."],
+["Tobita Shinchi","飛田新地","Osaka","city",34.64433,135.50544,"Osaka's last old-style red-light district, its 'restaurants' lit like stage sets. Photos are not allowed."],
+["Meriken Park","メリケンパーク","Hyogo","city",34.68167,135.18847,"Kobe's waterfront, with the red Port Tower and the BE KOBE sign."],
+["Port of Kobe Earthquake Memorial Park","神戸港震災メモリアルパーク","Hyogo","memory",34.68389,135.19,"A broken stretch of pier left exactly as the 1995 earthquake left it."],
+["Kitano Ijinkan","北野異人館街","Hyogo","old",34.70128,135.18971,"Mansions built by foreign merchants on Kobe's hillside."],
+["Nankinmachi","南京町","Hyogo","city",34.68806,135.18806,"Kobe's Chinatown."],
+["Nunobiki Falls","布引の滝","Hyogo","nature",34.70972,135.19361,"A waterfall a short walk from the bullet train station."],
+["Rokkō Garden Terrace","六甲ガーデンテラス","Hyogo","nature",34.76361,135.24611,"A mountaintop terrace with views over Kobe and Osaka Bay."],
+["Izushi","出石 辰鼓楼","Hyogo","old",35.46217,134.87433,"A small castle town famous for soba and a clock tower."],
+["Awaji Yumebutai","淡路夢舞台 百段苑","Hyogo","weird",34.56089,135.00689,"Tadao Ando's hillside of 100 square flowerbeds."],
+["Genbudō Cave","玄武洞","Hyogo","nature",35.58843,134.80493,"Caves of basalt columns that gave basalt its Japanese name."],
+["Amarube Viaduct","余部橋梁 空の駅","Hyogo","rail",35.64969,134.56028,"A station perched 40 m in the air on an old railway bridge."],
+["Takarazuka Grand Theater","宝塚大劇場","Hyogo","weird",34.80722,135.34639,"Home of the all-female Takarazuka Revue."],
+["Kongōbu-ji","金剛峯寺","Wakayama","shrine",34.21408,135.58417,"Head temple of Shingon Buddhism on Mt. Kōya, with Japan's largest rock garden."],
+["Kumano Hongū Taisha","熊野本宮大社","Wakayama","shrine",33.8404,135.7736,"Head of the Kumano shrines, guarded by a three-legged crow."],
+["Kumano Hayatama Taisha","熊野速玉大社","Wakayama","shrine",33.7321,135.9836,"A vermilion shrine with a sacred 1,000-year-old tree."],
+["Hashigui-iwa","橋杭岩","Wakayama","coast",33.48444,135.79658,"A line of rock pillars stretching across the sea."],
+["Sandanbeki","三段壁","Wakayama","coast",33.66591,135.33535,"50 m sea cliffs with a pirate cave below."],
+["Shirarahama Beach","白良浜","Wakayama","coast",33.68292,135.34375,"A beach of very white sand in Shirahama."],
+["Kishi Station","貴志駅","Wakayama","rail",34.20941,135.31197,"A station shaped like a cat's face, home of a cat stationmaster."],
+["Cape Shionomisaki","潮岬","Wakayama","coast",33.43306,135.7625,"The southernmost point of Honshu."],
+["Iga-ryū Ninja Museum","伊賀流忍者博物館","Mie","weird",34.77172,136.12911,"A ninja house of trapdoors and hidden passages."],
+["Yokoyama Observatory","横山展望台","Mie","coast",34.32442,136.78803,"A view over the pearl rafts and islands of Ago Bay."],
+["Nabana no Sato","なばなの里","Mie","nature",35.08111,136.70356,"A flower park famous for its huge winter light tunnels."],
+["Shishi-iwa","獅子岩","Mie","coast",33.88417,136.09889,"A rock on the Kumano coast shaped like a roaring lion."],
+["Hana-no-Iwaya Shrine","花の窟神社","Mie","shrine",33.87986,136.09333,"A shrine that is just a 45 m rock face, where the goddess Izanami is said to be buried."],
+["Onigajō","鬼ヶ城","Mie","coast",33.89044,136.11616,"Sea caves and terraces carved by waves and earthquakes."],
+["Enryaku-ji","比叡山延暦寺 根本中堂","Shiga","shrine",35.07045,135.84092,"A mountain monastery whose lamp has burned for 1,200 years."],
+["Hachiman-bori Canal","八幡堀","Shiga","old",35.14048,136.09219,"A stone-walled canal of old merchant storehouses in Ōmi-Hachiman."],
+["Biwako Terrace","びわ湖テラス","Shiga","nature",35.20294,135.90706,"A mountaintop terrace overlooking Lake Biwa."],
+["Ukimidō","浮御堂","Shiga","shrine",35.10981,135.92094,"A small temple hall on stilts in Lake Biwa."],
+["Miho Museum","MIHO MUSEUM","Shiga","weird",34.91461,136.02289,"I. M. Pei's museum reached through a silver tunnel and over a suspension bridge."],
+["Hiyoshi Taisha","日吉大社","Shiga","shrine",35.07344,135.86497,"Mountain shrine with torii of a unique triangular-topped design."],
+["Kurokabe Square","黒壁スクエア","Shiga","old",35.38067,136.26708,"Black-walled merchant houses turned into glass workshops."],
+["Metasequoia Avenue","メタセコイア並木","Shiga","nature",35.49622,136.03356,"A 2.4 km road through 500 metasequoia trees."],
+["Daishō-in","大聖院","Hiroshima","shrine",34.29194,132.31847,"A temple on Miyajima with hundreds of tiny Jizō and prayer wheels."],
+["Mt. Misen","弥山 獅子岩展望台","Hiroshima","nature",34.27972,132.31972,"The sacred peak of Miyajima, with views over the island-filled Inland Sea."],
+["Hiroshima Castle","広島城","Hiroshima","old",34.40275,132.45903,"The 'Carp Castle', rebuilt after its destruction in 1945."],
+["Kōsan-ji","耕三寺 未来心の丘","Hiroshima","weird",34.30375,133.09028,"A temple of copied famous buildings and a hilltop of pure white marble."],
+["Yamato Museum","大和ミュージアム","Hiroshima","memory",34.24114,132.55581,"A 1/10-scale model of the battleship Yamato in Kure, where it was built."],
+["Takehara","竹原 町並み保存地区","Hiroshima","old",34.34658,132.91055,"'Little Kyoto of Aki', a town of salt and sake merchants."],
+["Okayama Castle","岡山城","Okayama","old",34.6653,133.9361,"The black 'Crow Castle' across the river from Kōrakuen."],
+["Fukiya Furusato Village","吹屋ふるさと村","Okayama","old",34.78092,133.53589,"A mountain town of red-tiled houses coloured with bengara pigment."],
+["Bitchū Matsuyama Castle","備中松山城","Okayama","old",34.80909,133.62232,"The highest original castle in Japan, famous for its cat lord, Sanjūrō."],
+["Kibitsu Shrine","吉備津神社 回廊","Okayama","shrine",34.67067,133.85061,"A 360 m covered corridor running down a hillside."],
+["Rurikō-ji Pagoda","瑠璃光寺五重塔","Yamaguchi","shrine",34.18983,131.47178,"One of Japan's most beautiful pagodas, from 1442."],
+["Akama Shrine","赤間神宮","Yamaguchi","shrine",33.95972,130.94847,"A dragon-palace gate for the drowned child emperor Antoku."],
+["Akiyoshidō Cave","秋芳洞","Yamaguchi","nature",34.22778,131.30389,"One of Asia's largest limestone caves, beneath the Akiyoshidai plateau."],
+["Karato Market","唐戸市場","Yamaguchi","city",33.95661,130.94583,"A fish market famous for fugu, the poisonous pufferfish."],
+["Shōka Sonjuku","松下村塾","Yamaguchi","memory",34.41217,131.41734,"A tiny school whose pupils went on to build modern Japan."],
+["Mizuki Shigeru Road","水木しげるロード","Tottori","weird",35.54581,133.22547,"A street of over 170 bronze yōkai — Japanese monsters."],
+["Sand Museum","砂の美術館","Tottori","weird",35.53965,134.23831,"Huge sand sculptures beside the Tottori dunes."],
+["Matsue Castle","松江城","Shimane","old",35.47514,133.05069,"One of the twelve original keeps, surrounded by a moat you can tour by boat."],
+["Izumo Hinomisaki Lighthouse","出雲日御碕灯台","Shimane","coast",35.43389,132.62917,"Japan's tallest stone lighthouse."],
+["Yaegaki Shrine","八重垣神社 鏡の池","Shimane","shrine",35.42903,133.07369,"Float a paper on the pond with a coin — how fast it sinks tells your love fortune."],
+["Matengai Cliff","摩天崖","Shimane","coast",36.10678,132.97294,"A 257 m cliff on the Oki Islands where horses graze to the edge."],
+["Inasa Beach","稲佐の浜 弁天島","Shimane","coast",35.40081,132.67214,"Where Japan's gods are said to land every October."],
+["Zenigata Sand Coin","銭形砂絵","Kagawa","weird",34.13414,133.64228,"A giant coin drawn in sand, 345 m around, which looks round only from the hill above."],
+["Kankakei Gorge","寒霞渓","Kagawa","nature",34.51564,134.30064,"A gorge on Shōdoshima crossed by a ropeway."],
+["Shōdoshima Olive Park","道の駅 小豆島オリーブ公園","Kagawa","weird",34.47358,134.27289,"A Greek windmill among olive groves."],
+["Teshima Art Museum","豊島美術館","Kagawa","weird",34.48956,134.09133,"A concrete shell where water droplets bead and roll across the floor."],
+["I♥Yu Bathhouse","直島銭湯 I♥湯","Kagawa","weird",34.45803,133.97519,"A public bath decorated by artist Shinro Ohtake."],
+["Zentsū-ji","善通寺","Kagawa","shrine",34.22511,133.77414,"Birthplace of the monk Kūkai."],
+["Marugame Castle","丸亀城","Kagawa","old",34.2862,133.8002,"The highest stone walls in Japan."],
+["Setoshirube Lighthouse","せとしるべ","Kagawa","weird",34.3615,134.05175,"Takamatsu's red lighthouse, the only one in the world made of glass blocks."],
+["Ōboke Gorge","大歩危峡","Tokushima","nature",33.88667,133.76056,"A gorge of striped rock carved by the Yoshino River."],
+["Oku-Iya Double Vine Bridge","奥祖谷二重かずら橋","Tokushima","nature",33.8535,134.04572,"Two vine bridges and a hand-pulled cable car over a river."],
+["Awa Odori Kaikan","阿波おどり会館","Tokushima","weird",34.07014,134.54508,"A hall where the famous 'fool's dance' is performed every day."],
+["Matsuyama Castle","松山城","Ehime","old",33.8455,132.7657,"An original castle on a hill in the middle of the city."],
+["Garyū Sansō","臥龍山荘","Ehime","old",33.50631,132.55008,"A villa perched over the Hiji River in Ōzu."],
+["Cape Sada Lighthouse","佐田岬灯台","Ehime","coast",33.34306,132.01492,"The tip of Shikoku's longest, thinnest peninsula."],
+["Ishite-ji","石手寺","Ehime","shrine",33.84786,132.79647,"A pilgrimage temple with a mysterious cave of statues."],
+["Hirome Market","ひろめ市場","Kochi","city",33.56061,133.53572,"A food hall famous for flame-seared bonito."],
+["Ryūgadō Cave","龍河洞","Kochi","nature",33.60316,133.74518,"A cave where prehistoric pottery has fused into the limestone."],
+["Canal City Hakata","キャナルシティ博多","Fukuoka","city",33.59111,130.41056,"A curving mall built around an artificial canal with fountain shows."],
+["Kushida Shrine","櫛田神社","Fukuoka","shrine",33.59311,130.41069,"Home of the giant floats of the Hakata Gion Yamakasa festival."],
+["Ōhori Park","大濠公園","Fukuoka","nature",33.58586,130.37625,"A lake park in the middle of Fukuoka."],
+["Futamigaura, Itoshima","桜井二見ヶ浦","Fukuoka","coast",33.64047,130.19664,"A white torii in the sea in front of two roped rocks."],
+["Mojikō Retro","門司港レトロ","Fukuoka","old",33.94513,130.96149,"A harbour of 1910s brick buildings and Kyushu's first railway terminal."],
+["Tonbai Walls, Arita","トンバイ塀のある裏通り","Saga","old",33.19319,129.90517,"Lanes walled with bricks from old porcelain kilns."],
+["Ōuo Shrine Sea Torii","大魚神社の海中鳥居","Saga","shrine",32.97547,130.0925,"Three torii marching into the Ariake Sea mudflats."],
+["Nanatsugama","七ツ釜","Saga","coast",33.549,129.93244,"Seven sea caves in basalt cliffs."],
+["Karatsu Castle","唐津城","Saga","old",33.45354,129.97819,"A castle on a hill between a pine-forest beach and the sea."],
+["Takeo Onsen Rōmon","武雄温泉楼門","Saga","old",33.19619,130.01467,"A vermilion bathhouse gate built without nails."],
+["Atomic Bomb Hypocenter","長崎原爆落下中心地","Nagasaki","memory",32.77519,129.86306,"A black pillar marks the point above which the bomb exploded on 9 August 1945."],
+["Dejima","出島","Nagasaki","old",32.74352,129.87302,"The fan-shaped island where Dutch traders were confined for 200 years."],
+["Nagasaki Chinatown","長崎新地中華街","Nagasaki","city",32.74203,129.87574,"One of Japan's three great Chinatowns."],
+["Mt. Inasa","稲佐山","Nagasaki","city",32.75336,129.84933,"A night view over the harbour often ranked among the world's best."],
+["Shimabara Castle","島原城","Nagasaki","old",32.7892,130.3672,"A rebuilt castle near the site of the Shimabara Christian rebellion."],
+["Dozaki Church","堂崎教会","Nagasaki","shrine",32.75586,128.83719,"A church built by persecuted Christians on the Gotō Islands."],
+["Temples and Church of Hirado","寺院と教会の見える風景","Nagasaki","shrine",33.36961,129.54958,"A view where Buddhist temples and a Catholic church stand side by side."],
+["Daikanbō","大観峰","Kumamoto","nature",32.99639,131.06722,"A lookout over the vast Aso caldera."],
+["Kusasenri","草千里ヶ浜","Kumamoto","nature",32.88417,131.10389,"A grassy crater meadow where horses graze below a smoking volcano."],
+["Nabegataki Falls","鍋ヶ滝","Kumamoto","nature",33.13733,131.03569,"A wide waterfall you can walk behind."],
+["Suizenji Garden","水前寺成趣園","Kumamoto","nature",32.79109,130.73459,"A garden whose hill is a miniature Mt. Fuji."],
+["Kamishikimi Kumanoimasu Shrine","上色見熊野座神社","Kumamoto","shrine",32.8545,131.15867,"Stone lanterns climb through the forest to a hole punched through a mountain."],
+["Sakitsu Church","﨑津教会","Kumamoto","shrine",32.31243,130.02572,"A Gothic church in a fishing village, with tatami mats inside."],
+["Kikuchi Gorge","菊池渓谷","Kumamoto","nature",33.00316,130.94646,"A forest gorge of small waterfalls and mossy pools."],
+["Lake Kinrin","金鱗湖","Oita","nature",33.26667,131.36917,"A small lake in Yufuin, misty on cold mornings."],
+["Usa Jingū","宇佐神宮","Oita","shrine",33.52347,131.37717,"Head of the 40,000 Hachiman shrines in Japan."],
+["Kumano Magaibutsu","熊野磨崖仏","Oita","shrine",33.47808,131.52564,"Buddhas carved in a cliff, reached by steps said to be built by a demon in one night."],
+["Kitsuki Samurai Town","杵築 酢屋の坂","Oita","old",33.415,131.61917,"A town of samurai houses on two hills, joined by sloping streets."],
+["Oka Castle Ruins","岡城跡","Oita","memory",32.96922,131.40807,"Huge stone walls of a castle that inspired the song Kōjō no Tsuki."],
+["Harajiri Falls","原尻の滝","Oita","nature",32.96389,131.45111,"'The Niagara of the East' — a 120 m wide waterfall in rice fields."],
+["Takachiho Shrine","高千穂神社","Miyazaki","shrine",32.70644,131.30231,"A shrine famous for its night kagura dances."],
+["Obi Castle Town","飫肥城下町","Miyazaki","old",31.62781,131.35278,"Mossy stone walls and samurai houses."],
+["Sengan-en","仙巌園","Kagoshima","old",31.61722,130.57694,"The Shimazu lords' garden with Sakurajima as its 'borrowed scenery'."],
+["Chiran Peace Museum","知覧特攻平和会館","Kagoshima","memory",31.36342,130.43439,"Letters and photos of over 1,000 kamikaze pilots who flew from here."],
+["Kirishima Jingū","霧島神宮","Kagoshima","shrine",31.85894,130.87186,"A vermilion shrine in the forests of the Kirishima volcanoes."],
+["Cape Sata","佐多岬","Kagoshima","coast",30.995,130.66167,"The southernmost point of mainland Japan."],
+["Nishi-Ōyama Station","西大山駅","Kagoshima","rail",31.19029,130.57647,"The southernmost JR station, with Mt. Kaimon behind it."],
+["Bise Fukugi Avenue","備瀬のフクギ並木","Okinawa","nature",26.6575,127.8978,"A village of narrow sandy lanes under fukugi trees."],
+["Nakijin Castle","今帰仁城跡","Okinawa","memory",26.69078,127.92978,"Long curving walls of a 14th-century Ryukyu castle."],
+["Cape Hedo","辺戸岬","Okinawa","coast",26.87167,128.26556,"The northern tip of Okinawa Island."],
+["Cape Maeda","真栄田岬","Okinawa","coast",26.44544,127.77139,"Steps lead down to a famous snorkel spot, the Blue Cave."],
+["Cape Zanpa","残波岬","Okinawa","coast",26.44111,127.71361,"Coral cliffs and a white lighthouse."],
+["Himeyuri Monument","ひめゆりの塔","Okinawa","memory",26.09653,127.69069,"In memory of the schoolgirls who died serving as nurses in the Battle of Okinawa."],
+["Cornerstone of Peace","平和祈念公園 平和の礎","Okinawa","memory",26.09519,127.72503,"The names of over 240,000 people who died in the Battle of Okinawa, from every side."],
+["Former Navy Underground HQ","旧海軍司令部壕","Okinawa","memory",26.18611,127.67639,"Tunnels where the Japanese navy command ended the battle in 1945."],
+["Gyokusendō Cave","玉泉洞","Okinawa","nature",26.13734,127.75181,"A 5 km limestone cave full of stalactites."],
+["Tsuboya Yachimun Street","壺屋やちむん通り","Okinawa","old",26.21681,127.69577,"A stone lane of pottery workshops in Naha."],
+["Makishi Public Market","第一牧志公設市場","Okinawa","city",26.21453,127.68828,"Buy fish downstairs and have it cooked upstairs."],
+["Katsuren Castle","勝連城跡","Okinawa","memory",26.33019,127.87892,"Ryukyu castle walls overlooking the Pacific."],
+["Zakimi Castle","座喜味城跡","Okinawa","memory",26.40814,127.74219,"Elegant curved stone walls from the 15th century."],
+["Michi-no-Eki Kadena","道の駅かでな","Okinawa","memory",26.36806,127.77411,"A viewing deck over the largest US air base in Asia."],
+["Sunayama Beach","砂山ビーチ","Okinawa","coast",24.83944,125.28056,"A beach beyond a sand dune, with a rock arch."],
+["Yonaha Maehama","与那覇前浜","Okinawa","coast",24.73611,125.26111,"A 7 km white beach on Miyako."],
+["Cape Higashi-Hennazaki","東平安名崎","Okinawa","coast",24.71917,125.46861,"A long thin cape on Miyako, carpeted with lilies in spring."],
+["Ikema Bridge","池間大橋","Okinawa","coast",24.91889,125.26194,"A bridge over shallow turquoise water."],
+["Tōri-ike","通り池","Okinawa","coast",24.82403,125.13642,"Twin sinkholes connected to the sea underground."],
+["Tokyo Dome City","東京ドームシティ アトラクションズ","Tokyo","weird",35.70522,139.754,"A roller coaster that runs through a building and a Ferris wheel with no hub."],
+["Chidorigafuchi","千鳥ヶ淵","Tokyo","nature",35.68972,139.74861,"Rowboats under cherry blossoms along the Imperial Palace moat."],
+["Kameido Tenjin","亀戸天神社","Tokyo","shrine",35.70314,139.821,"Wisteria and red drum bridges with Tokyo Skytree behind."],
+["Kōenji Look Street","高円寺ルック商店街","Tokyo","city",35.70539,139.64986,"Vintage shops and punk bars in Tokyo's alternative suburb."],
+["Takao-san Yakuōin","高尾山薬王院","Tokyo","shrine",35.62586,139.25022,"A mountain temple guarded by statues of long-nosed tengu."],
+["Yokohama Air Cabin","YOKOHAMA AIR CABIN","Kanagawa","weird",35.45092,139.63106,"Japan's first city ropeway, gliding over the harbour."],
+["Morito Shrine","森戸大明神","Kanagawa","shrine",35.27286,139.56972,"A shrine with a red torii on a rock in Hayama bay, facing Mt. Fuji."],
+["Ōyama Afuri Shrine","大山阿夫利神社","Kanagawa","shrine",35.44056,139.23106,"A mountain shrine with a view all the way to Enoshima."],
+["Fujiya Hotel","富士屋ホテル","Kanagawa","old",35.24417,139.05903,"An 1878 hotel blending Japanese temple roofs and Western rooms."],
+["Kenchō-ji","建長寺","Kanagawa","shrine",35.33179,139.55535,"Kamakura's oldest Zen training monastery."],
+["Engaku-ji","円覚寺","Kanagawa","shrine",35.3377,139.5475,"A Zen temple in the hills of Kita-Kamakura."],
+["Tanigawadake Ropeway","谷川岳ロープウェイ","Gunma","nature",36.83644,138.96194,"A cable car up one of Japan's deadliest climbing mountains."],
+["Shōrinzan Daruma-ji","少林山達磨寺","Gunma","weird",36.33056,138.95694,"Birthplace of the daruma doll, piled with dolls left by visitors."],
+["Kabushima","蕪島","Aomori","coast",40.53907,141.55749,"An island shrine covered in thousands of nesting black-tailed gulls."],
+["Aomori Museum of Art","青森県立美術館","Aomori","weird",40.80739,140.70072,"Home of Yoshitomo Nara's 8.5 m white dog, Aomori-ken."],
+["Sapporo TV Tower","さっぽろテレビ塔","Hokkaido","city",43.06109,141.35643,"A 1957 lattice tower with a digital clock, at the end of Ōdōri Park."],
+["Former Kaichi School","旧開智学校","Nagano","old",36.24306,137.96825,"An 1876 school that mixes Western and Japanese styles."],
+["Unno-juku","海野宿","Nagano","old",36.36093,138.31489,"A post town with a canal running down the middle of the street."],
+["Shukunegi","宿根木","Niigata","old",37.8066,138.24314,"A village of shipbuilders whose houses fit together like a ship's hull."],
+["Kanazawa Castle Park","金沢城公園","Ishikawa","old",36.5643,136.6592,"A rebuilt castle with lead-tiled roofs that look snow-white."],
+["D. T. Suzuki Museum","鈴木大拙館","Ishikawa","weird",36.55764,136.66097,"A calm museum to the Zen writer, set around a still mirror pond."],
+["Kumagawa-juku","熊川宿","Fukui","old",35.44312,135.90145,"A post town on the old 'Mackerel Road' to Kyoto."],
+["Usuzumi Cherry Tree","根尾谷淡墨桜","Gifu","nature",35.63222,136.60878,"A 1,500-year-old cherry tree propped up by wooden crutches."],
+["Tanigumi-san Kegon-ji","谷汲山華厳寺","Gifu","shrine",35.53719,136.60789,"The final temple of the 33-temple Kannon pilgrimage."],
+["Perry Road, Shimoda","ペリーロード","Shizuoka","old",34.67211,138.94157,"A willow-lined lane where Commodore Perry walked in 1854."],
+["Jōren Falls","浄蓮の滝","Shizuoka","nature",34.87186,138.92217,"A waterfall in Izu surrounded by wasabi fields."],
+["Nagoya City Science Museum","名古屋市科学館","Aichi","weird",35.16502,136.89962,"A giant silver ball holding the world's largest planetarium of its time."],
+["Little World","野外民族博物館リトルワールド","Aichi","weird",35.37452,137.02294,"Houses and villages from around the world on a hillside."],
+["Jōjakkō-ji","常寂光寺","Kyoto","shrine",35.01964,135.66868,"A hillside temple of moss and maples in Arashiyama."],
+["Shōren-in","青蓮院","Kyoto","shrine",35.00731,135.7832,"A temple with giant camphor trees by its gate."],
+["Hōnen-in","法然院","Kyoto","shrine",35.02397,135.79742,"A thatched gate and raked sand mounds in a quiet forest temple."],
+["Kyoto Tower","京都タワー","Kyoto","weird",34.98753,135.75936,"A 131 m tower meant to look like a lighthouse over a sea of roofs."],
+["Teramachi Arcade","寺町京極商店街","Kyoto","city",35.00639,135.76689,"A covered shopping street lined with small temples."],
+["Shinnyo-dō","真如堂","Kyoto","shrine",35.02189,135.79042,"A three-storey pagoda among maples."],
+["Tōshōdai-ji","唐招提寺","Nara","shrine",34.67558,135.78483,"Founded in 759 by a blind Chinese monk who crossed the sea on his sixth try."],
+["Kinpusen-ji","金峯山寺 蔵王堂","Nara","shrine",34.36825,135.85817,"One of Japan's largest wooden halls, on Mt. Yoshino."],
+["Osaka Aquarium Kaiyukan","海遊館","Osaka","weird",34.65447,135.42889,"A giant tank built around whale sharks."],
+["Shinsaibashi-suji","心斎橋筋商店街","Osaka","city",34.67231,135.50136,"A 600 m covered shopping street."],
+["Namba Parks","なんばパークス","Osaka","weird",34.66181,135.50169,"A mall with a terraced roof garden that climbs like a canyon."],
+["Osaka Central Public Hall","大阪市中央公会堂","Osaka","old",34.69353,135.504,"A 1918 red-brick hall on Nakanoshima island."],
+["Kōko-en","好古園","Hyogo","old",34.83814,134.68964,"Nine gardens built on the site of samurai houses below Himeji Castle."],
+["Sasayama Castle Ruins","篠山城跡","Hyogo","old",35.07282,135.21825,"A castle town known for black beans and boar hotpot."],
+["Nojima Fault Museum","北淡震災記念公園 野島断層保存館","Hyogo","memory",34.54944,134.9375,"A section of the fault that caused the 1995 Kobe earthquake, kept under a roof."],
+["Kimii-dera","紀三井寺","Wakayama","shrine",34.18517,135.19003,"A temple with an early-blooming cherry and a view over Wakanoura bay."],
+["Ise Grand Shrine, Gekū","伊勢神宮 外宮","Mie","shrine",34.455,136.72518,"The outer shrine of Ise, for the goddess of food."],
+["Toba Aquarium","鳥羽水族館","Mie","weird",34.48153,136.84578,"Home of Japan's only dugong."],
+["Shigaraki Tanuki","信楽 たぬき","Shiga","weird",34.87691,136.06101,"Thousands of ceramic tanuki — raccoon dogs with big bellies — line the streets."],
+["Setoda Sunset Beach","瀬戸田サンセットビーチ","Hiroshima","coast",34.28017,133.07231,"A beach on Ikuchijima in the Shimanami islands."],
+["Shizutani School","旧閑谷学校","Okayama","memory",34.79639,134.2195,"Founded in 1670, one of the world's oldest public schools for ordinary people."],
+["Ushimado Olive Garden","牛窓オリーブ園","Okayama","coast",34.62569,134.15625,"Olive groves called 'the Aegean of Japan'."],
+["Hagi Reverberatory Furnace","萩反射炉","Yamaguchi","memory",34.42815,131.4183,"A furnace from 1856, part of Japan's industrial revolution World Heritage."],
+["Mt. Shiude","紫雲出山","Kagawa","coast",34.2447,133.5956,"Cherry blossoms on a hill above the Inland Sea."],
+["Benesse House Museum","ベネッセハウス ミュージアム","Kagawa","weird",34.445,133.99089,"A hotel that is also a museum, with art on the beach."],
+["Mt. Tsurugi","剣山","Tokushima","nature",33.85361,134.09417,"A sacred peak said by some to hide the Ark of the Covenant."],
+["Wakimachi","脇町 うだつの町並み","Tokushima","old",34.06805,134.14659,"Indigo merchants' houses with fire walls."],
+["Ōyamazumi Shrine","大山祇神社","Ehime","shrine",34.24789,133.00581,"A shrine on Ōmishima holding much of Japan's ancient armour."],
+["Urakami Cathedral","浦上天主堂","Nagasaki","memory",32.77616,129.86839,"Destroyed by the atomic bomb and rebuilt. Scorched stone saints still stand outside."],
+["Nagasaki Atomic Bomb Museum","長崎原爆資料館","Nagasaki","memory",32.77265,129.86451,"A museum near the hypocentre, with a clock stopped at 11:02."],
+["Kurume Naritasan","久留米成田山","Fukuoka","shrine",33.28494,130.53522,"A 62 m white Kannon statue standing in the hills."],
+["Amakusa Bridge No. 1","天門橋","Kumamoto","coast",32.61144,130.45897,"The first of five bridges hopping to the Amakusa islands."],
+["Aoshima Shrine","青島神社","Miyazaki","shrine",31.80467,131.47486,"A shrine on a palm-covered island surrounded by washboard rock."],
+["Tenmonkan","天文館","Kagoshima","city",31.59072,130.55514,"Kagoshima's arcade of shops, bars and shaved-ice 'polar bears'."],
+["Senpiro Falls","千尋の滝","Kagoshima","nature",30.2625,130.58194,"A waterfall down a vast granite slab on Yakushima."],
+["Shiroyama Observatory","城山展望台","Kagoshima","memory",31.59667,130.55092,"Where Saigō Takamori made his last stand in 1877."],
+["Sakima Art Museum","佐喜眞美術館","Okinawa","memory",26.27803,127.77497,"A museum built into the fence line of Futenma air base."],
+["Kakazu Heights","嘉数高台公園","Okinawa","memory",26.25861,127.73694,"A WWII battlefield hill overlooking Futenma air base in the middle of the city."],
+["Kurima Bridge","来間大橋","Okinawa","coast",24.72611,125.26444,"A low bridge to a small island off Miyako."]
 ];
 
 const CATS = {
@@ -412,7 +923,8 @@ const CATS = {
   old:{en:"Castles & old towns", jp:"城下町", c:"#9a5b20"},
   weird:{en:"Strange & surreal", jp:"珍スポット", c:"#5b45c9"},
   coast:{en:"Islands & coasts", jp:"海", c:"#0a83b8"},
-  memory:{en:"History & memory", jp:"記憶", c:"#4f5761"}
+  memory:{en:"History & memory", jp:"記憶", c:"#4f5761"},
+  rail:{en:"Trains & stations", jp:"鉄道", c:"#0f7c6b"}
 };
 const REG = {Hokkaido:["Hokkaido"],Tohoku:["Aomori","Iwate","Miyagi","Akita","Yamagata","Fukushima"],
   Kanto:["Tokyo","Kanagawa","Saitama","Chiba","Ibaraki","Tochigi","Gunma"],
@@ -454,8 +966,9 @@ function nextId(){
 }
 
 // ---------- panorama ----------
-const embedUrl = p => `https://www.google.com/maps/embed?pb=!4v${Date.now()}!6m6!1m5!2m2!1d${p.lat}!2d${p.lng}!3f${p.h}!4f0!5f0.8`;
-const mapsUrl  = p => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}&heading=${p.h}&pitch=0&fov=90`;
+const embedUrl = (lat,lng,h) => `https://www.google.com/maps/embed?pb=!4v${Date.now()}!6m6!1m5!2m2!1d${lat.toFixed(6)}!2d${lng.toFixed(6)}!3f${Math.round(h)}!4f0!5f0.8`;
+const mapsUrl  = (lat,lng,h) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${Math.round(h)}&pitch=0&fov=90`;
+let here = null, heading = 0;
 let curtainTimer;
 function go(id, push=true){
   const p = byId[id]; if(!p) return;
@@ -466,12 +979,13 @@ function go(id, push=true){
   $("ck").textContent = p.j; $("ce").textContent = p.n + " · " + p.p;
   $("curtain").classList.remove("off");
   clearTimeout(curtainTimer); curtainTimer = setTimeout(()=>$("curtain").classList.add("off"), 6000);
-  $("pano").src = embedUrl(p);
+  stopWander(); here = {lat:p.lat, lng:p.lng}; heading = p.h;
+  $("pano").src = embedUrl(here.lat, here.lng, heading);
   $("kName").textContent = p.j; $("eName").textContent = p.n;
   $("tCat").textContent = CATS[p.c].en; $("tPref").textContent = p.p + " · " + p.r;
   $("desc").textContent = p.d;
   $("num").textContent = "J·" + String(p.i+1).padStart(3,"0");
-  $("gmaps").href = mapsUrl(p); $("bkLink").href = mapsUrl(p);
+  setLinks(); updateDist();
   if(document.body.classList.contains("blocked")){ clearTimeout(curtainTimer); $("curtain").classList.add("off"); }
   const prev = trail.length ? byId[trail[trail.length-1]] : null;
   $("prevName").textContent = prev ? prev.j : "—"; $("bPrev").disabled = !prev;
@@ -489,6 +1003,57 @@ document.addEventListener("securitypolicyviolation", e=>{
     document.body.classList.add("blocked"); clearTimeout(curtainTimer); $("curtain").classList.add("off");
   }
 });
+// ---------- walking ----------
+// Street View has no public "what's next to me" lookup without an API key, so walking moves
+// the viewpoint a set distance in a compass direction and lets the embed snap to the nearest panorama.
+const DIRS = ["north","north-east","east","south-east","south","south-west","west","north-west"];
+const dirName = d => DIRS[Math.round(((d%360)+360)%360/45)%8];
+let stride = 40; try{ stride = +store.get("stride",40) || 40 }catch(e){}
+let wanderTimer = null;
+function setLinks(){ const u = mapsUrl(here.lat, here.lng, heading); $("gmaps").href = u; $("bkLink").href = u; }
+function distM(a,b){ const R=6371000, r=Math.PI/180, dLa=(b.lat-a.lat)*r, dLo=(b.lng-a.lng)*r;
+  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bearing(a,b){ const r=Math.PI/180, y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),
+  x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r); return (Math.atan2(y,x)/r+360)%360; }
+const fmtM = m => m < 950 ? `${Math.round(m/10)*10 || Math.round(m)} m` : `${(m/1000).toFixed(m<9500?1:0)} km`;
+function updateDist(){
+  if(!cur||!here) return;
+  const d = distM(cur, here);
+  if(d < 8){ $("wkDist").textContent = "You're at the spot"; $("wkHome").hidden = true; }
+  else { $("wkDist").textContent = `${fmtM(d)} ${dirName(bearing(cur,here))}`; $("wkHome").hidden = false; }
+}
+function pill(t){ const el=$("stepPill"); el.textContent=t; el.classList.add("on"); clearTimeout(pill.t); pill.t=setTimeout(()=>el.classList.remove("on"),1600); }
+function step(deg, m=stride, quiet=false){
+  if(!here) return;
+  deg = ((deg%360)+360)%360; heading = deg;
+  const r = Math.PI/180;
+  here = { lat: here.lat + m*Math.cos(deg*r)/111320,
+           lng: here.lng + m*Math.sin(deg*r)/(111320*Math.cos(here.lat*r)) };
+  $("pano").src = embedUrl(here.lat, here.lng, heading);
+  setLinks(); updateDist();
+  if(!quiet) pill(`${m>=600?"Flying":m>=150?"Jogging":"Walking"} ${dirName(deg)} · ${fmtM(m)}`);
+}
+function goHome(){ if(!cur) return; stopWander(); here={lat:cur.lat,lng:cur.lng}; heading=cur.h; $("pano").src=embedUrl(here.lat,here.lng,heading); setLinks(); updateDist(); pill("Back at " + cur.n); }
+function stopWander(){ clearInterval(wanderTimer); wanderTimer=null; const b=$("wkWander"); if(b){ b.setAttribute("aria-pressed","false"); b.querySelector(".wico").textContent="▶"; } }
+function toggleWander(){
+  if(wanderTimer){ stopWander(); pill("Stopped wandering"); return; }
+  const b=$("wkWander"); b.setAttribute("aria-pressed","true"); b.querySelector(".wico").textContent="❚❚";
+  const tick = ()=> step(heading + (Math.random()*80-40), stride, true);
+  pill(`Wandering ${dirName(heading)} — tap a direction to steer`); tick();
+  wanderTimer = setInterval(tick, 7000);
+}
+function setStride(m){ stride=m; store.set("stride",m); document.querySelectorAll(".stride button").forEach(b=>b.setAttribute("aria-checked", +b.dataset.m===m)); }
+document.querySelector(".pad").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="wkWander") return toggleWander();
+  step(+b.dataset.deg);
+});
+document.querySelector(".stride").addEventListener("click", e=>{ const b=e.target.closest("button[data-m]"); if(b) setStride(+b.dataset.m); });
+$("wkHome").onclick = goHome;
+$("bWalk").onclick = ()=>{ const off=document.body.classList.toggle("nowalk"); $("bWalk").setAttribute("aria-pressed", !off); store.set("walkpad", !off); };
+if(store.get("walkpad", true)===false){ document.body.classList.add("nowalk"); $("bWalk").setAttribute("aria-pressed","false"); }
+setStride(stride);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) stopWander(); });
 const surprise = () => go(nextId());
 const back = () => { if(!trail.length) return; const id=trail.pop(); go(id,false); };
 
@@ -513,7 +1078,7 @@ function drawMap(){
   for(const p of P){
     const [x,y]=proj(p);
     const cls = "d"+(ok.has(p.id)?"":" out")+(seen.has(p.id)?" seen":"");
-    s += `<circle class="${cls}" data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"><title>${esc(p.n)}</title></circle>`;
+    s += `<circle class="${cls}" data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${P.length>400?1.9:2.6}"><title>${esc(p.n)}</title></circle>`;
   }
   if(cur){const [x,y]=proj(cur); s+=`<circle class="ping" cx="${x}" cy="${y}" r="5"/><circle class="here" cx="${x}" cy="${y}" r="5"/>`}
   svg.setAttribute("viewBox","0 0 208 228");
@@ -581,6 +1146,12 @@ addEventListener("keydown", e=>{
   else if(e.key==="h"||e.key==="H") $("bHide").click();
   else if(e.key==="Escape"){ openList(false); togglePanel($("bFilter"),$("filters"),false); }
   else if(e.key==="/"){ e.preventDefault(); openList(true); }
+  else if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"){ e.preventDefault(); step(0); }
+  else if(e.key==="ArrowDown"||e.key==="s"||e.key==="S"){ e.preventDefault(); step(180); }
+  else if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){ e.preventDefault(); step(270); }
+  else if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){ e.preventDefault(); step(90); }
+  else if(e.key==="f"||e.key==="F") toggleWander();
+  else if(e.key==="r"||e.key==="R") goHome();
 });
 addEventListener("hashchange", ()=>{ const id=location.hash.slice(1); if(byId[id] && (!cur||cur.id!==id)) go(id); });
 
