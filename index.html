@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wonders of Japan Street View</title>
+<meta name="claude:search" content="A random Street View explorer for Japan only. Press the big button to be dropped at a hand-picked strange, beautiful or historic place somewhere in Japan, with a station-sign style caption, a dot map of all locations, filters by type and region, and a list to browse. Similar to Neal.fun's Wonders of Street View.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful travel, a little wonder, very little chrome over the panorama.
+   IDEA: a Japanese railway station name sign (駅名標) — each place is a "station" on your trip;
+         the previous stop sits on the left of the sign, the next stop is always "？".
+   PICTURE: the live panorama fills everything above the platform; a dot map of Japan made from the places themselves.
+   COLOUR/TYPE: sign white, ink black, line colour = category (torii vermilion, cedar green, neon magenta...).
+         Zen Kaku Gothic New, the bold gothic of real station signs.
+   LAYOUT: header strip / panorama (nothing drawn over Google's controls) / station-sign platform band. */
+:root{--ink:#16181b;--sign:#fbfbf7;--muted:#5d636b;--line:#d7312e;--red:#d7312e;--night:#0e1013;--r:14px;
+  --f:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:16px/1.5 var(--f);overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+button,select,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{flex:none;height:58px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 12px;background:var(--night);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.brand .sun{width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #fff inset;flex:none}
+.brand small{font-weight:500;opacity:.6;margin-left:2px;font-size:14px}
+.tools{display:flex;gap:6px}
+.tbtn{min-height:42px;min-width:42px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;padding:0 15px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tbtn:hover{background:rgba(255,255,255,.16)}
+.tbtn[aria-pressed=true],.tbtn[aria-expanded=true]{background:#fff;color:var(--ink)}
+.tbtn svg{width:18px;height:18px;flex:none}
+@media(max-width:600px){.brand small{display:none}.tbtn .lbl{display:none}.tbtn{padding:0}}
+</style>
+<header id="top">
+  <div class="brand"><span class="sun" aria-hidden="true"></span>Wonders of Japan <small>Street View · 日本の不思議</small></div>
+  <div class="tools">
+    <button class="tbtn" id="bFilter" aria-expanded="false" aria-controls="filters" title="Filter by type and region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lbl">Filter</span></button>
+    <button class="tbtn" id="bList" aria-expanded="false" aria-controls="drawer" title="Browse all places (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M9 6h11M9 12h11M9 18h11"/></svg><span class="lbl">All places</span></button>
+    <button class="tbtn" id="bHide" aria-pressed="false" title="Hide the sign and just look (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Just look</span></button>
+  </div>
+</header>
+
+<style>
+#stage{flex:1 1 auto;position:relative;min-height:200px;overflow:hidden}
+#pano{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--night);display:block}
+#curtain{position:absolute;inset:0;display:grid;place-items:center;background:var(--night);color:#fff;z-index:2;transition:opacity .45s;pointer-events:none;padding:20px}
+#curtain.off{opacity:0}
+#curtain .dest{text-align:center}
+#curtain .k{font-size:clamp(34px,7vw,72px);font-weight:900;letter-spacing:.06em;line-height:1.1;text-wrap:balance}
+#curtain .e{opacity:.7;margin-top:8px;font-weight:500}
+#curtain .bar{width:min(320px,70vw);height:4px;background:rgba(255,255,255,.12);border-radius:4px;margin:26px auto 0;overflow:hidden}
+#curtain .bar i{display:block;height:100%;width:40%;background:var(--line);border-radius:4px;animation:slide 1.1s ease-in-out infinite}
+#blocked{position:absolute;inset:0;z-index:3;display:none;place-items:center;padding:24px;color:#fff;text-align:center;
+  background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--line) 38%,transparent),transparent 60%),var(--night)}
+body.blocked #blocked{display:grid}
+.bk{max-width:520px}
+.bk-k{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:.04em;line-height:1.15}
+.bk-t{font-size:18px;font-weight:700;margin:12px 0 6px}
+.bk-s{opacity:.75;margin:0 0 20px;font-size:15px}
+.bk-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:#fff;color:var(--ink);font-weight:900;text-decoration:none}
+.bk-btn:hover{background:#ffd23f}
+@media(max-height:640px){.bk-s{display:none}.bk-k{font-size:24px}.bk-t{font-size:16px;margin:6px 0 14px}}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+</style>
+<main id="stage">
+  <iframe id="pano" title="Street View panorama" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe>
+  <div id="blocked" role="alert">
+    <div class="bk">
+      <div class="bk-k">ここでは表示できません</div>
+      <p class="bk-t">This viewer is blocking Google Street View.</p>
+      <p class="bk-s">Previews inside apps often block other sites. Download this file and open it in Chrome, Safari, Edge or Firefox, and the panorama will load here. Until then, this place opens in Google Maps.</p>
+      <a id="bkLink" class="bk-btn" href="#" target="_blank" rel="noopener">Open this place in Google Maps ↗</a>
+    </div>
+  </div>
+  <div id="curtain"><div class="dest"><div class="k" id="ck">日本</div><div class="e" id="ce">Finding somewhere wonderful…</div><div class="bar"><i></i></div></div></div>
+</main>
+
+<style>
+#filters{position:fixed;top:62px;right:12px;z-index:4;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--sign);border-radius:var(--r);padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:none}
+#filters.open{display:block}
+#filters h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--c);color:#fff}
+.chip[aria-pressed=true]::before{background:#fff}
+#filters .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.link{background:none;border:0;color:var(--red);font-weight:700;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+</style>
+<div id="filters" role="dialog" aria-label="Filter places">
+  <h3>What kind of place</h3>
+  <div class="chips" id="catChips"></div>
+  <h3>Where</h3>
+  <div class="chips" id="regChips"></div>
+  <div class="row"><span id="poolInfo"></span><button class="link" id="fReset">Reset</button></div>
+</div>
+
+<style>
+#sign{flex:none;background:var(--sign);position:relative;border-top:6px solid var(--night)}
+body.hide #sign{display:none}
+.sg-line{height:32px;background:var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;color:#fff;font-size:13px;font-weight:700;transition:background .3s}
+.sg-line .num{justify-self:center;background:#fff;color:var(--line);border:3px solid var(--line);border-radius:7px;font-size:13px;line-height:1;padding:5px 8px;margin-top:-4px;font-weight:900;white-space:nowrap}
+.sg-line button{background:none;border:0;color:#fff;font-weight:700;font-size:13px;padding:0 16px;height:100%;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sg-line button:hover:not(:disabled){background:rgba(0,0,0,.12)}
+.sg-line button:disabled{opacity:.45;cursor:default}
+.sg-line .prev{justify-self:start}.sg-line .next{justify-self:end}
+.sg-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 168px;gap:24px;align-items:center;padding:14px max(2vw,16px) 16px;max-width:1500px;margin:0 auto}
+.sg-name{text-align:center}
+.sg-meta{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-size:12px;font-weight:700;color:var(--muted);background:#eceee8;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.cat{background:var(--line);color:#fff}
+#kName{font-size:clamp(28px,3.4vw,46px);font-weight:900;line-height:1.08;letter-spacing:.04em;margin:2px 0 4px;text-wrap:balance}
+#eName{font-size:17px;font-weight:700;margin:0;color:#2a2e33;text-wrap:balance}
+#desc{margin:0 0 12px;font-size:16px;line-height:1.55;color:#2a2e33;max-width:62ch}
+.acts{display:flex;gap:10px;align-items:center}
+#go{flex:1 1 auto;max-width:360px;white-space:nowrap;min-height:54px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:19px;font-weight:900;letter-spacing:.02em;box-shadow:0 4px 0 #8f1d1a;transition:transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px}
+#go small{font-weight:500;font-size:13px;opacity:.85}
+#go:hover{filter:brightness(1.06)}
+#go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f1d1a}
+.sbtn{flex:none;min-height:54px;min-width:54px;border:2px solid #d9dbd4;background:#fff;color:var(--ink);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:14px;gap:6px;padding:0 14px}
+.sbtn:hover{border-color:var(--ink)}
+.sbtn svg{width:20px;height:20px}
+#toast{position:absolute;left:50%;top:-50px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:3}
+#toast.on{opacity:1}
+.keys{margin-top:8px;font-size:13px;color:var(--muted)}
+.keys kbd{font:inherit;font-weight:700;border:1px solid #cfd2ca;border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink)}
+#map{position:relative;background:var(--night);border-radius:12px;padding:6px;height:150px}
+#map svg{width:100%;height:100%;display:block}
+#map .d{fill:rgba(255,255,255,.35);cursor:pointer}
+#map .d.seen{fill:rgba(255,255,255,.8)}
+#map .d.out{fill:rgba(255,255,255,.1)}
+#map .d:hover{fill:#ffd23f}
+#map .here{fill:var(--line);stroke:#fff;stroke-width:1.6}
+#map .ping{fill:none;stroke:var(--line);stroke-width:2;animation:ping 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ping{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.6);opacity:0}}
+#seenCap{position:absolute;right:8px;bottom:5px;color:#fff;font-size:12px;font-weight:700;opacity:.7;pointer-events:none;white-space:nowrap}
+@media(max-width:980px){.sg-main{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}#map{display:none}#go small{display:none}#go{font-size:18px}}
+@media(max-width:640px){
+  .sg-main{grid-template-columns:1fr;gap:10px;padding:10px 14px 14px}
+  #kName{font-size:30px}#eName{font-size:15px}
+  #desc{font-size:15px;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .keys{display:none}
+  .sbtn .lbl{display:none}
+  .acts{gap:8px}
+  #go{max-width:none;font-size:18px;min-height:52px}
+  #go small{display:none}
+  .sbtn{min-height:52px;min-width:52px;padding:0}
+}
+@media(max-height:560px){#desc{display:none}.keys{display:none}}
+</style>
+<footer id="sign" aria-live="polite">
+  <div id="toast" role="status"></div>
+  <div class="sg-line">
+    <button class="prev" id="bPrev" title="Back to the previous place (B)" disabled>◀ <span id="prevName">—</span></button>
+    <span class="num" id="num">J·001</span>
+    <button class="next" id="bNext" title="Somewhere new (Space)">？ ▶</button>
+  </div>
+  <div class="sg-main">
+    <div class="sg-name">
+      <div class="sg-meta"><span class="tag cat" id="tCat"></span><span class="tag" id="tPref"></span></div>
+      <h1 id="kName"></h1>
+      <p id="eName"></p>
+    </div>
+    <div class="sg-body">
+      <p id="desc"></p>
+      <div class="acts">
+        <button id="go">Take me somewhere <small>どこかへ</small></button>
+        <a class="sbtn" id="gmaps" href="#" target="_blank" rel="noopener" title="Open this spot in Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="lbl">Maps</span></a>
+        <button class="sbtn" id="share" title="Copy a link to this place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg><span class="lbl">Link</span></button>
+      </div>
+      <div class="keys"><kbd>Space</kbd> somewhere new · <kbd>B</kbd> back · <kbd>H</kbd> hide sign · <kbd>/</kbd> search · drag the view to look around</div>
+    </div>
+    <div id="map" aria-label="Map of Japan: every dot is a place; click one to go there"><svg id="mapSvg" role="img"></svg><div id="seenCap"></div></div>
+  </div>
+</footer>
+
+
+<style>
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--sign);z-index:6;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;display:flex;flex-direction:column;visibility:hidden}
+#drawer.open{transform:none;visibility:visible;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+.dr-head{padding:16px 16px 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #e3e5de}
+.dr-head input{flex:1;min-height:44px;font-size:16px;border:2px solid #d9dbd4;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
+.dr-head input:focus{border-color:var(--ink);outline:none}
+.x{min-width:44px;min-height:44px;border:0;background:#eceee8;border-radius:10px;font-size:20px;color:var(--ink)}
+#dCount{padding:8px 16px;font-size:13px;color:var(--muted)}
+#dList{list-style:none;margin:0;padding:0 8px 24px;overflow-y:auto;flex:1}
+#dList li button{width:100%;text-align:left;border:0;background:none;padding:10px 8px;border-radius:10px;display:grid;grid-template-columns:10px 1fr auto;gap:4px 12px;align-items:center;color:var(--ink)}
+#dList li button:hover{background:#eceee8}
+#dList .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#dList .nm{font-weight:700;font-size:15px;line-height:1.3}
+#dList .jp{grid-column:2;font-size:13px;color:var(--muted)}
+#dList .pf{grid-row:1/3;grid-column:3;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+#dList .seen .nm::after{content:" ✓";color:#3a8f4b}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:5;display:none}
+#scrim.on{display:block}
+</style>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="All places">
+  <div class="dr-head"><input id="q" type="search" placeholder="Search places, prefectures, 漢字…" autocomplete="off"><button class="x" id="dClose" aria-label="Close list">×</button></div>
+  <div id="dCount"></div>
+  <ul id="dList"></ul>
+</aside>
+
+<script>
+{
+const SPOTS = [
+["Shibuya Scramble Crossing","渋谷スクランブル交差点","Tokyo","city",35.659482,139.70056,"Up to 3,000 people cross at once when every light turns red for cars. Wait for the green and watch the tide."],
+["Sensō-ji Kaminarimon","浅草寺 雷門","Tokyo","shrine",35.711116,139.796366,"Tokyo's oldest temple, founded in 645. The giant red lantern under the Thunder Gate weighs about 700 kg."],
+["Tokyo Tower","東京タワー","Tokyo","city",35.65858,139.745433,"A 333 m lattice tower from 1958, painted international orange and white so aircraft can see it."],
+["Omoide Yokochō","思い出横丁","Tokyo","city",35.692704,139.699578,"'Memory Lane' — a postwar alley of tiny yakitori stalls squeezed beside Shinjuku station, smoky since the 1940s."],
+["Golden Gai","ゴールデン街","Tokyo","city",35.694112,139.704761,"About 200 bars across six alleys, many seating fewer than eight people. A rare survivor of Tokyo's redevelopment."],
+["Godzilla over Kabukichō","歌舞伎町のゴジラ","Tokyo","weird",35.695358,139.702034,"A life-size Godzilla head peers over the roof of Hotel Gracery in Japan's most notorious nightlife district."],
+["Akihabara Electric Town","秋葉原電気街","Tokyo","city",35.699647,139.77137,"Once the place to buy radio parts after the war; now a canyon of anime, maid cafés and retro games."],
+["Takeshita Street","竹下通り","Tokyo","city",35.671034,139.705182,"Harajuku's narrow river of crepes, cosplay shops and teenage fashion, 350 m long."],
+["Meiji Jingū","明治神宮","Tokyo","shrine",35.676398,139.699326,"A shrine to Emperor Meiji inside a 70-hectare man-made forest planted with 100,000 donated trees."],
+["Gōtokuji's Lucky Cats","豪徳寺 招き猫","Tokyo","weird",35.648812,139.647481,"Thousands of identical white maneki-neko left by visitors. The temple claims to be where the beckoning cat was born."],
+["Unicorn Gundam, Odaiba","ユニコーンガンダム立像","Tokyo","weird",35.625477,139.776138,"A 19.7 m robot outside a shopping mall that transforms at set times each day."],
+["Tokyo's Statue of Liberty","お台場 自由の女神像","Tokyo","weird",35.627873,139.771835,"A replica of Lady Liberty facing Rainbow Bridge, first brought over for a French festival in 1998."],
+["Tokyo Metropolitan Government Building","東京都庁","Tokyo","city",35.689481,139.691686,"Kenzo Tange's twin-towered city hall, inspired by Gothic cathedrals. The 45th-floor observatories are free."],
+["Nakano Broadway","中野ブロードウェイ","Tokyo","weird",35.709247,139.665652,"A 1966 shopping complex taken over by collectors: vintage toys, figures, manga and wristwatches on four floors."],
+["Yanaka Ginza","谷中銀座","Tokyo","old",35.727697,139.765723,"An old-Tokyo shopping street that survived both the 1923 earthquake and wartime bombing. Known for its street cats."],
+["Tsukiji Outer Market","築地場外市場","Tokyo","city",35.66477,139.770252,"The fish auction moved away in 2018, but the maze of knife shops, tamagoyaki stands and sushi counters stayed."],
+["Imperial Palace Nijūbashi","皇居 二重橋","Tokyo","old",35.68023,139.753585,"The bridges leading to the emperor's residence, on the site of Edo Castle — the shogun's seat for 260 years."],
+["Tokyo Station Marunouchi","東京駅 丸の内駅舎","Tokyo","old",35.681425,139.765994,"A 1914 red-brick station, its domes restored in 2012 after wartime damage."],
+["Ameyoko","アメ横","Tokyo","city",35.710068,139.774601,"A former black market under the train tracks at Ueno, still shouting out prices for dried fish and sweets."],
+["Kappabashi Kitchen Town","かっぱ橋道具街","Tokyo","weird",35.71058,139.787964,"Where restaurants buy everything — including the hyper-realistic plastic food models you see in windows."],
+["Tokyo Camii","東京ジャーミイ","Tokyo","shrine",35.668161,139.676554,"Japan's largest mosque, built in Ottoman style with materials and craftsmen brought from Turkey."],
+["Yasukuni Shrine","靖国神社","Tokyo","memory",35.694136,139.743849,"A shrine to Japan's war dead, including convicted war criminals — the most politically charged site in the country."],
+["Tokyo Skytree","東京スカイツリー","Tokyo","city",35.710063,139.8107,"At 634 m, the world's tallest tower. The number reads 'Musashi', the old name of the region."],
+["Mt. Takao","高尾山","Tokyo","nature",35.630989,139.25659,"Reachable by train from central Tokyo, said to be one of the most climbed mountains on Earth."],
+["Ghibli Museum","三鷹の森ジブリ美術館","Tokyo","weird",35.696238,139.570432,"A whimsical ivy-covered building designed by Hayao Miyazaki in Inokashira Park, with a robot on the roof."],
+["Shinjuku Kabukichō Gate","歌舞伎町一番街","Tokyo","city",35.693865,139.701031,"The glowing red arch into Kabukichō — hosts, hostess clubs, love hotels and the 'Sleepless Town'."],
+["Great Buddha of Kamakura","鎌倉大仏","Kanagawa","shrine",35.316814,139.535744,"A 13 m bronze Buddha from 1252. Its hall washed away in a 15th-century tsunami, so it has sat outdoors ever since."],
+["Kamakurakōkōmae Crossing","鎌倉高校前踏切","Kanagawa","city",35.306724,139.500557,"A seaside railway crossing made famous by the anime Slam Dunk, now a pilgrimage spot for fans."],
+["Enoshima","江の島","Kanagawa","coast",35.299099,139.480927,"A small island connected by a bridge, home to shrines, caves, cats and a lighthouse tower."],
+["Ōwakudani","大涌谷","Kanagawa","nature",35.244557,139.019818,"A volcanic valley steaming with sulphur. Eggs boiled here turn black — each is said to add seven years to your life."],
+["Hakone Shrine Torii of Peace","箱根神社 平和の鳥居","Kanagawa","shrine",35.202783,139.025742,"A red gate standing in Lake Ashi, with Mt. Fuji behind it on clear days."],
+["Yokohama Chinatown","横浜中華街","Kanagawa","city",35.443072,139.644105,"Japan's largest Chinatown, with over 500 shops and restaurants behind painted gates."],
+["Nikkō Tōshō-gū","日光東照宮","Tochigi","shrine",36.758088,139.598747,"The lavishly carved mausoleum of shogun Tokugawa Ieyasu — home of the original 'see no evil' monkeys."],
+["Shinkyō Bridge","神橋","Tochigi","shrine",36.75337,139.604003,"A sacred vermilion bridge over the Daiya River at the entrance to Nikkō."],
+["Ōya Stone Quarry","大谷資料館","Tochigi","weird",36.599989,139.824745,"A vast underground quarry the size of a stadium, 30 m deep. Used as a secret aircraft factory in WWII."],
+["Ashikaga Flower Park","あしかがフラワーパーク","Tochigi","nature",36.314156,139.520022,"Home to a 150-year-old wisteria whose branches cover over 1,000 m² on steel trellises."],
+["Hitachi Seaside Park","国営ひたち海浜公園","Ibaraki","nature",36.406369,140.600303,"A hill that turns sky blue with millions of nemophila in spring and red with kochia in autumn."],
+["Ushiku Daibutsu","牛久大仏","Ibaraki","weird",35.982689,140.220255,"A 120 m bronze Buddha — taller than the Statue of Liberty on its pedestal — standing in farmland."],
+["Kamiiso Torii, Ōarai","大洗磯前神社 神磯の鳥居","Ibaraki","coast",36.314949,140.589518,"A shrine gate on a wave-battered rock in the Pacific, at its best at sunrise."],
+["Fukuroda Falls","袋田の滝","Ibaraki","nature",36.7646,140.406985,"A four-tier waterfall 120 m tall that partly freezes in harsh winters."],
+["Kusatsu Yubatake","草津温泉 湯畑","Gunma","nature",36.622965,138.596723,"The 'hot water field' at the heart of a famous onsen town, where spring water steams down wooden channels."],
+["Byakue Kannon, Takasaki","高崎白衣大観音","Gunma","weird",36.310964,138.980563,"A 41.8 m white goddess of mercy on a hill. You can climb up inside her."],
+["Nokogiriyama 'View of Hell'","鋸山 地獄のぞき","Chiba","weird",35.159265,139.833193,"A rock ledge sticking out over a sheer quarry cliff, 100 m above the ground."],
+["Kameiwa Cave","亀岩の洞窟（濃溝の滝）","Chiba","nature",35.185402,140.060127,"A tunnel and waterfall where, at sunrise in spring and autumn, the light forms a heart."],
+["Kawagoe Toki no Kane","川越 時の鐘","Saitama","old",35.923476,139.483335,"A wooden bell tower that has rung the time for 400 years in 'Little Edo', a street of clay warehouses."],
+["Underground Temple (G-Cans)","首都圏外郭放水路","Saitama","weird",35.995536,139.80997,"A colossal flood-control tank 22 m underground, held up by 59 concrete pillars. Built to protect Tokyo from floods."],
+["Chūreitō Pagoda","新倉山浅間公園 忠霊塔","Yamanashi","shrine",35.501263,138.801385,"The postcard view: a five-storey pagoda, cherry blossoms and Mt. Fuji. Climb 398 steps to see it."],
+["Summit of Mt. Fuji","富士山頂","Shizuoka","nature",35.360625,138.727363,"3,776 m up, at the rim of the crater. Google carried a camera up the trails to capture it."],
+["Oshino Hakkai","忍野八海","Yamanashi","nature",35.460067,138.832475,"Eight springs fed by Fuji snowmelt filtered through lava rock for decades — the water is startlingly clear."],
+["Fugaku Wind Cave, Aokigahara","富岳風穴（青木ヶ原樹海）","Yamanashi","nature",35.477696,138.657828,"A lava-tube cave on the edge of the Sea of Trees, a forest grown on an 1,100-year-old lava flow. Cold enough inside to keep ice all summer."],
+["The Fuji Lawson","ローソン河口湖駅前店","Yamanashi","weird",35.498618,138.767167,"A convenience store with Mt. Fuji rising over its roof. So many tourists came that the town briefly put up a screen."],
+["Miho no Matsubara","三保の松原","Shizuoka","coast",34.994753,138.522323,"A pine-lined beach with a view of Fuji across the bay — part of the mountain's World Heritage listing."],
+["Jōgasaki Suspension Bridge","城ヶ崎海岸 門脇吊橋","Shizuoka","coast",34.89053,139.138743,"A 48 m footbridge swaying 23 m above waves on a coast made of old lava."],
+["Fushimi Inari Taisha","伏見稲荷大社","Kyoto","shrine",34.967695,135.779188,"Home of about 10,000 vermilion torii gates winding up Mt. Inari, each donated by a business or person."],
+["Arashiyama Bamboo Grove","嵐山竹林","Kyoto","nature",35.016819,135.671301,"A path through towering bamboo that creaks in the wind. The Japanese government lists its sound as worth preserving."],
+["Kinkaku-ji","金閣寺","Kyoto","shrine",35.03937,135.729243,"The Golden Pavilion, covered in gold leaf. A monk burned it down in 1950; this is the 1955 rebuild."],
+["Kiyomizu-dera","清水寺","Kyoto","shrine",34.994666,135.784661,"A huge wooden stage built without nails, 13 m above the hillside. People once jumped from it hoping for wishes."],
+["Ryōan-ji Rock Garden","龍安寺 石庭","Kyoto","shrine",35.034494,135.718263,"Fifteen rocks on raked gravel — but from anywhere you sit, you can only see fourteen."],
+["Hanamikōji, Gion","祇園 花見小路","Kyoto","old",35.005493,135.77524,"A stone street of teahouses where geiko and maiko hurry to evening appointments."],
+["Philosopher's Path","哲学の道","Kyoto","nature",35.021453,135.794295,"A canal-side walk named after a philosopher who meditated along it, lined with cherry trees."],
+["Ginkaku-ji","銀閣寺","Kyoto","shrine",35.027021,135.798206,"The 'Silver Pavilion' was never covered in silver. Its garden has a sculpted sand cone called 'Moon-Viewing Platform'."],
+["Otagi Nenbutsu-ji","愛宕念仏寺","Kyoto","weird",35.031143,135.661555,"1,200 moss-covered stone statues, each carved by an amateur with its own face — laughing, drinking, playing music."],
+["Tōfuku-ji","東福寺","Kyoto","shrine",34.976025,135.773763,"A Zen temple with a wooden bridge over a valley of maples that turns crimson in November."],
+["Ine no Funaya","伊根の舟屋","Kyoto","coast",35.675712,135.287484,"About 230 boathouses built right on the water — boats park downstairs, families live upstairs."],
+["Amanohashidate","天橋立","Kyoto","coast",35.569802,135.19182,"A 3.6 km pine-covered sandbar across a bay. Tradition says to view it upside-down between your legs."],
+["Nara Park & Tōdai-ji Gate","奈良公園 東大寺南大門","Nara","shrine",34.685808,135.839877,"Over 1,000 wild sika deer roam here, bowing for crackers. Messengers of the gods, according to legend."],
+["Tōdai-ji Great Buddha Hall","東大寺 大仏殿","Nara","shrine",34.688865,135.839818,"Long the world's largest wooden building, housing a 15 m bronze Buddha cast in 752."],
+["Kasuga Taisha","春日大社","Nara","shrine",34.681545,135.848472,"About 3,000 stone and bronze lanterns line the paths, all lit just twice a year."],
+["Dōtonbori","道頓堀","Osaka","city",34.668723,135.501297,"Osaka's neon canal, guarded by the Glico Running Man sign since 1935. Fans of the Hanshin Tigers jump into the river."],
+["Shinsekai & Tsūtenkaku","新世界 通天閣","Osaka","city",34.652499,135.506306,"A 'New World' district modelled on Paris and Coney Island in 1912, now a retro maze of kushikatsu bars."],
+["Osaka Castle","大阪城","Osaka","old",34.687257,135.525855,"Toyotomi Hideyoshi's fortress. The main tower is a 1931 concrete rebuild with a museum and an elevator inside."],
+["Tower of the Sun","太陽の塔","Osaka","weird",34.809514,135.532414,"Taro Okamoto's 70 m monster with three faces, left behind from Expo '70."],
+["Himeji Castle","姫路城","Hyogo","old",34.839449,134.693905,"The 'White Heron', an original 1609 castle that survived wartime bombing — the bomb dropped on it failed to go off."],
+["Takeda Castle Ruins","竹田城跡","Hyogo","old",35.300474,134.829045,"Stone walls on a mountain peak, called the 'Castle in the Sky' when autumn fog fills the valley below."],
+["Kōya-san Okunoin","高野山 奥之院","Wakayama","shrine",34.222981,135.605723,"Japan's largest cemetery: 200,000 graves under giant cedars, leading to the mausoleum of the monk Kūkai."],
+["Nachi Falls","那智の滝","Wakayama","nature",33.67534,135.887608,"Japan's tallest single-drop waterfall (133 m), worshipped as a god, framed by a red pagoda."],
+["Ōyunohara Great Torii","大斎原 大鳥居","Wakayama","shrine",33.834441,135.774392,"The world's largest torii at 34 m, marking the site of a shrine moved after a flood in 1889."],
+["Engetsu Island","円月島","Wakayama","coast",33.689863,135.336411,"A small island with a hole through it, which lines up perfectly with the setting sun at the equinoxes."],
+["Meoto Iwa","夫婦岩","Mie","coast",34.509299,136.788328,"The 'Wedded Rocks', a husband and wife tied together with a thick straw rope that is replaced several times a year."],
+["Ise Grand Shrine","伊勢神宮 宇治橋","Mie","shrine",34.45875,136.723194,"Shinto's holiest site. The shrine buildings are torn down and rebuilt every 20 years — for over 1,300 years."],
+["Shirahige Shrine","白鬚神社","Shiga","shrine",35.274542,136.011035,"A torii standing in Lake Biwa, Japan's largest lake, across a busy road from the shrine."],
+["Hikone Castle","彦根城","Shiga","old",35.276452,136.251846,"One of only twelve original castle keeps left in Japan, finished in 1622."],
+["Shirakawa-gō","白川郷","Gifu","old",36.257797,136.906197,"A village of steep thatched 'praying hands' farmhouses, built to shed heavy mountain snow."],
+["Takayama Old Town","高山 古い町並","Gifu","old",36.141805,137.259475,"Dark wooden merchant houses and sake breweries, unchanged since the Edo period."],
+["Monet's Pond","モネの池","Gifu","weird",35.651673,136.821458,"A nameless roadside pond with koi and water lilies that went viral for looking like a Monet painting."],
+["Kenroku-en","兼六園","Ishikawa","nature",36.562128,136.662652,"One of Japan's three great gardens. In winter its pines are tied up with rope cones to protect them from snow."],
+["The Swimming Pool, Kanazawa","金沢21世紀美術館 スイミング・プール","Ishikawa","weird",36.560792,136.658825,"Leandro Erlich's pool: look down and people seem to stand underwater. Free to see from above."],
+["Higashi Chaya District","ひがし茶屋街","Ishikawa","old",36.572534,136.66644,"An old geisha quarter of slatted wooden teahouses. Kanazawa makes almost all of Japan's gold leaf."],
+["Matsumoto Castle","松本城","Nagano","old",36.238653,137.968867,"The 'Crow Castle' — a black original keep from the 1590s, reflected in its moat."],
+["Jigokudani Monkey Park","地獄谷野猿公苑","Nagano","nature",36.732686,138.462136,"Wild snow monkeys that bathe in a hot spring to keep warm in winter."],
+["Tsumago-juku","妻籠宿","Nagano","old",35.575136,137.595102,"A preserved post town on the old Nakasendō road, where phone lines and power cables are hidden away."],
+["Kamikōchi Kappa Bridge","上高地 河童橋","Nagano","nature",36.248875,137.637775,"A suspension bridge in a high alpine valley that private cars can't enter, with the Hotaka peaks above."],
+["Zenkō-ji","善光寺","Nagano","shrine",36.661575,138.187703,"A 7th-century temple with a pitch-black tunnel under its altar where you grope for the 'key to paradise'."],
+["Kurobe Dam","黒部ダム","Toyama","weird",36.566597,137.662894,"Japan's tallest dam (186 m), built in the Alps at the cost of 171 lives."],
+["Tateyama Murodō","立山 室堂","Toyama","nature",36.578886,137.599545,"At 2,450 m, the top of the Alpine Route. In spring buses drive between snow walls up to 20 m tall."],
+["Nagoya Castle","名古屋城","Aichi","old",35.18475,136.899688,"Crowned with two golden shachihoko — mythical tiger-headed fish believed to protect against fire."],
+["Kiyotsu Gorge Tunnel","清津峡渓谷トンネル","Niigata","weird",36.972549,138.749948,"A 750 m tunnel turned into art: at the end, a mirror pool reflects the gorge into a perfect circle."],
+["Ginzan Onsen","銀山温泉","Yamagata","old",38.5698,140.5307,"Wooden inns of the Taishō era face each other across a narrow river, lit by gas lamps at night."],
+["Yamadera","山寺 立石寺","Yamagata","shrine",38.313346,140.434611,"A temple clinging to a cliff, reached by 1,015 stone steps. The poet Bashō wrote a famous haiku here."],
+["Zaō Okama Crater","蔵王 御釜","Miyagi","nature",38.136155,140.449567,"A crater lake that changes colour with the weather, from emerald to grey."],
+["Matsushima","松島","Miyagi","coast",38.38019,141.067293,"A bay with 260 pine-covered islets. A poem attributed to Bashō supposedly could say nothing but its name."],
+["Oirase Gorge","奥入瀬渓流","Aomori","nature",40.529466,140.976393,"A 14 km stream of waterfalls and mossy rocks flowing out of Lake Towada."],
+["Hirosaki Castle","弘前城","Aomori","old",40.607916,140.463665,"Home of one of Japan's best cherry blossom festivals. In 2015 its whole keep was jacked up and moved 70 m."],
+["Osorezan","恐山","Aomori","weird",41.308333,141.088056,"'Fear Mountain': a volcanic wasteland seen as a gateway to the afterlife, where spirit mediums once channelled the dead."],
+["Kakunodate","角館","Akita","old",39.5963,140.5638,"A samurai district of black wooden fences and weeping cherry trees, almost unchanged since 1620."],
+["Ōuchi-juku","大内宿","Fukushima","old",37.330863,139.860498,"An Edo-era post town of thatched roofs. Its restaurants serve soba eaten with a leek instead of chopsticks."],
+["Goshikinuma Ponds","五色沼","Fukushima","nature",37.652341,140.089887,"'Five-coloured ponds' tinted cobalt and emerald by minerals from the 1888 eruption of Mt. Bandai."],
+["Tsuruga Castle","鶴ヶ城","Fukushima","old",37.48782,139.929666,"Scene of the last stand of the Aizu samurai in 1868. Its red-tiled roof is the only one of its kind in Japan."],
+["Namie","浪江町","Fukushima","memory",37.495473,141.00172,"A town evacuated after the 2011 nuclear disaster. Google's cameras toured its empty streets in 2013, and residents began returning in 2017."],
+["Miracle Lone Pine","奇跡の一本松","Iwate","memory",39.003459,141.625133,"Of 70,000 pines along this coast, one survived the 2011 tsunami. It later died and was preserved as a memorial."],
+["Chūson-ji","中尊寺","Iwate","shrine",39.001575,141.102812,"Home of the Golden Hall, a 12th-century chapel covered inside and out in gold leaf."],
+["Sendai Daikannon","仙台大観音","Miyagi","weird",38.300651,140.823685,"A 100 m white goddess rising from a suburban housing estate."],
+["Tashirojima, Cat Island","田代島","Miyagi","coast",38.2962,141.4258,"An island where cats outnumber people, with a shrine dedicated to a cat."],
+["Shirogane Blue Pond","白金青い池","Hokkaido","nature",43.493474,142.614214,"An accidental pond formed by an erosion-control dam, coloured unreal turquoise by aluminium in the water."],
+["Farm Tomita","ファーム富田","Hokkaido","nature",43.418249,142.428041,"Lavender fields in Furano, made famous in the 1970s when a railway calendar printed them."],
+["Otaru Canal","小樽運河","Hokkaido","old",43.199041,141.002118,"A canal lined with stone warehouses from the herring-boom years of the early 1900s."],
+["Hachiman-zaka, Hakodate","函館 八幡坂","Hokkaido","city",41.764955,140.712976,"A straight slope running down to the harbour, with an old ferry docked at the bottom."],
+["Noboribetsu Jigokudani","登別地獄谷","Hokkaido","nature",42.497623,141.14866,"'Hell Valley': a crater of boiling vents and sulphur smells, with red demon statues throughout the town."],
+["Cape Sōya","宗谷岬","Hokkaido","coast",45.522479,141.936436,"Japan's northernmost point. On clear days you can see Russia's Sakhalin Island, 43 km away."],
+["Atama Daibutsu","頭大仏","Hokkaido","weird",42.920567,141.362788,"Tadao Ando buried a 13.5 m Buddha inside a lavender-covered hill. Only its head peeks out."],
+["Lake Mashū","摩周湖","Hokkaido","nature",43.55696,144.507388,"One of the clearest lakes on Earth, in a caldera with no inlet or outlet, often hidden by fog."],
+["Shiretoko Five Lakes","知床五湖","Hokkaido","nature",44.123968,145.082858,"An elevated boardwalk through wild brown-bear country, at the edge of the world's lowest-latitude sea ice."],
+["Cape Kamui","神威岬","Hokkaido","coast",43.334329,140.346374,"A ridge trail out to a cape above 'Shakotan blue' water, once forbidden to women by legend."],
+["Cape Nosappu","納沙布岬","Hokkaido","coast",43.385286,145.81693,"The easternmost point of mainland Japan, looking toward Russian-held islands Japan still claims."],
+["Sapporo Clock Tower","札幌市時計台","Hokkaido","old",43.062577,141.353493,"An 1878 wooden American-style hall. Known in Japan as one of the most disappointing sights."],
+["Itsukushima Shrine Torii","厳島神社 大鳥居","Hiroshima","shrine",34.297307,132.318133,"The 'floating' torii, standing in the sea by its own weight. Walk to it at low tide."],
+["Atomic Bomb Dome","原爆ドーム","Hiroshima","memory",34.395483,132.453592,"The ruins of an exhibition hall almost directly under the explosion of 6 August 1945, left as they stood."],
+["Hiroshima Peace Memorial Park","広島平和記念公園","Hiroshima","memory",34.391876,132.452573,"The cenotaph lines up with the Peace Flame and the Dome. The flame burns until all nuclear weapons are gone."],
+["Ōkunoshima, Rabbit Island","大久野島","Hiroshima","weird",34.30906,132.993977,"Hundreds of wild rabbits roam an island that secretly made poison gas during WWII."],
+["Senkō-ji, Onomichi","尾道 千光寺","Hiroshima","shrine",34.410446,133.198707,"A hillside temple above a town of steep lanes, cats and film locations."],
+["Motonosumi Shrine","元乃隅神社","Yamaguchi","shrine",34.419471,131.063022,"123 red torii run down to the cliffs above the Sea of Japan. The offering box is on top of a gate, 5 m up."],
+["Tsunoshima Bridge","角島大橋","Yamaguchi","coast",34.351237,130.889214,"A 1.8 km bridge over emerald water, a favourite of car commercials."],
+["Akiyoshidai","秋吉台","Yamaguchi","nature",34.234894,131.305865,"Japan's largest karst plateau, a grassland scattered with limestone teeth."],
+["Kintaikyō","錦帯橋","Yamaguchi","old",34.167596,132.178411,"A wooden bridge of five arches, first built in 1673 and rebuilt in the same way ever since."],
+["Tottori Sand Dunes","鳥取砂丘","Tottori","nature",35.541618,134.228633,"Dunes up to 47 m high on the Sea of Japan coast. Camel rides available."],
+["Izumo Taisha","出雲大社","Shimane","shrine",35.401545,132.684463,"Where all Japan's gods are said to gather every October. The huge straw rope weighs about 5 tonnes."],
+["Adachi Museum of Art Garden","足立美術館","Shimane","nature",35.380448,133.194708,"Ranked Japan's best garden for over twenty years running. Meant to be seen framed through windows."],
+["Kurashiki Bikan","倉敷美観地区","Okayama","old",34.595739,133.771765,"White-walled rice warehouses and willows along a canal, with boats poled down the middle."],
+["Kōraku-en","後楽園","Okayama","nature",34.667334,133.93617,"A lord's garden of lawns, ponds and tea houses with Okayama Castle as its borrowed scenery."],
+["Iwami Ginzan","石見銀山","Shimane","memory",35.099454,132.428836,"Once produced about a third of the world's silver. Now hand-dug tunnels in a quiet forest."],
+["Yellow Pumpkin, Naoshima","直島 南瓜","Kagawa","weird",34.446367,133.995645,"Yayoi Kusama's dotted pumpkin on a pier, the symbol of an island turned into an art museum."],
+["Red Pumpkin, Naoshima","直島 赤かぼちゃ","Kagawa","weird",34.455972,133.973805,"A walk-in red pumpkin greeting ferries at the island's main port."],
+["Chichibugahama","父母ヶ浜","Kagawa","coast",34.190919,133.648858,"At low tide on calm evenings, pools on the sand turn into giant mirrors of the sky."],
+["Angel Road","エンジェルロード","Kagawa","coast",34.478136,134.188766,"A sandbar to small islands that appears only at low tide. Couples cross it holding hands."],
+["Kotohira-gū","金刀比羅宮","Kagawa","shrine",34.183998,133.809537,"A shrine to sailors reached by 785 steps to the main hall — or 1,368 to the inner shrine."],
+["Ritsurin Garden","栗林公園","Kagawa","nature",34.329904,134.04577,"A daimyo garden of 75 hectares with carefully pruned pines set against a forested hill."],
+["Iya Vine Bridge","祖谷のかずら橋","Tokushima","nature",33.875133,133.8354,"A bridge woven from mountain vines over a deep gorge, rebuilt every three years. Gaps between planks are wide."],
+["Nagoro Scarecrow Village","名頃かかしの里","Tokushima","weird",33.856539,134.019411,"A shrinking mountain village where life-size dolls stand in for neighbours who have died or moved away."],
+["Naruto Whirlpools","鳴門の渦潮","Tokushima","coast",34.23617,134.641982,"Tidal whirlpools up to 20 m across. You can watch through a glass floor under the bridge."],
+["Dōgo Onsen Honkan","道後温泉本館","Ehime","old",33.852075,132.78641,"An 1894 bathhouse said to have inspired the spirit bathhouse in Spirited Away."],
+["Shimonada Station","下灘駅","Ehime","coast",33.655164,132.58934,"An unstaffed platform facing the open sea, often called the most beautiful station in Japan."],
+["Katsurahama Beach","桂浜","Kochi","coast",33.497459,133.574867,"A crescent beach watched over by a statue of Sakamoto Ryōma, a samurai who helped end the shogunate."],
+["Nikobuchi Pool","にこ淵","Kochi","nature",33.705091,133.341174,"A tiny waterfall pool of 'Niyodo blue', sacred to a water god."],
+["Shikoku Karst","四国カルスト","Ehime","nature",33.467858,132.961572,"A high ridge road through grazing land, limestone and wind turbines at 1,400 m."],
+["Gunkanjima (Hashima)","軍艦島","Nagasaki","memory",32.627633,129.738526,"A tiny coal-mining island once the most densely populated place on Earth, abandoned in 1974. Google mapped its ruins."],
+["Nagasaki Peace Statue","長崎平和祈念像","Nagasaki","memory",32.776921,129.863964,"A 10 m figure pointing up to the threat of nuclear weapons, near the hypocentre of 9 August 1945."],
+["Glover Garden","グラバー園","Nagasaki","old",32.734331,129.869189,"The 1863 home of a Scottish merchant — Japan's oldest Western-style wooden building."],
+["Huis Ten Bosch","ハウステンボス","Nagasaki","weird",33.08972,129.791892,"A full-scale replica Dutch town with canals, windmills and a palace, in the middle of Kyushu."],
+["Umi Jigoku, Beppu","海地獄","Oita","nature",33.316812,131.468738,"The 'Sea Hell', a 98°C cobalt-blue hot spring. Beppu has more hot springs than anywhere else in Japan."],
+["Chinoike Jigoku","血の池地獄","Oita","weird",33.327173,131.478173,"The 'Blood Pond Hell', coloured red by iron oxide in its clay."],
+["Kawachi Fujien","河内藤園","Fukuoka","nature",33.832242,130.792274,"Tunnels of hanging wisteria in a dozen colours, at their best for a few weeks around early May."],
+["Nanzoin Reclining Buddha","南蔵院 涅槃像","Fukuoka","weird",33.618185,130.574185,"A 41 m bronze Buddha lying on its side. The priest won the lottery shortly after it was built."],
+["Miyajidake Shrine","宮地嶽神社","Fukuoka","shrine",33.779914,130.486233,"Twice a year the sunset lines up exactly with its long straight approach to the sea."],
+["Dazaifu Tenmangū","太宰府天満宮","Fukuoka","shrine",33.52137,130.534824,"Shrine of the god of learning. Students pray here before exams."],
+["Takachiho Gorge","高千穂峡","Miyazaki","nature",32.701278,131.300727,"Basalt cliffs and a 17 m waterfall, best seen from a rowing boat. Myths say the gods descended here."],
+["Aso Nakadake Crater","阿蘇 中岳火口","Kumamoto","nature",32.883795,131.096508,"An active crater with a steaming turquoise acid lake inside one of the world's biggest calderas."],
+["Kumamoto Castle","熊本城","Kumamoto","old",32.806186,130.705834,"Badly damaged in the 2016 earthquakes; one corner turret stood on a single column of stone. Restoration continues."],
+["Sakurajima","桜島","Kagoshima","nature",31.591481,130.629991,"One of the world's most active volcanoes, erupting hundreds of times a year beside a city of 600,000."],
+["Udo Shrine","鵜戸神宮","Miyazaki","shrine",31.650448,131.466691,"A shrine inside a sea cave. Throw clay balls into a hollow on a turtle-shaped rock to make a wish."],
+["Moai of Nichinan","サンメッセ日南 モアイ","Miyazaki","weird",31.662555,131.461155,"Seven full-size Moai — the only replicas the Easter Island elders ever approved — overlooking the Pacific."],
+["Devil's Washboard, Aoshima","青島 鬼の洗濯板","Miyazaki","coast",31.803472,131.473717,"Rows of ridged rock exposed at low tide around a small island covered in palms."],
+["Yūtoku Inari","祐徳稲荷神社","Saga","shrine",33.073778,130.107932,"A vermilion shrine built on wooden stilts against a mountainside, like a small Kiyomizu."],
+["Kurokawa Onsen","黒川温泉","Kumamoto","old",33.078019,131.141614,"A wooded hot-spring village where you buy a wooden pass to try outdoor baths at different inns."],
+["Shiratani Unsuikyō","白谷雲水峡","Kagoshima","nature",30.379846,130.574234,"A rainforest of moss and ancient cedars that inspired the forest in Princess Mononoke."],
+["Nakasu Yatai","中洲屋台","Fukuoka","city",33.589941,130.40894,"Riverside open-air food stalls selling tonkotsu ramen late into the night."],
+["Kujūkushima","九十九島","Nagasaki","coast",33.132349,129.692874,"A bay of 208 small forested islands, one of the most dense island clusters in Japan."],
+["Churaumi Aquarium","沖縄美ら海水族館","Okinawa","weird",26.694338,127.878013,"The Kuroshio Sea tank holds whale sharks and manta rays behind a 60 cm thick acrylic window."],
+["Kouri Bridge","古宇利大橋","Okinawa","coast",26.686521,128.017272,"A 2 km bridge over turquoise shallows to a small island with a heart-shaped rock."],
+["Cape Manzamo","万座毛","Okinawa","coast",26.505235,127.850478,"Coral limestone cliffs shaped like an elephant's trunk. A king once said 10,000 people could sit on its grass."],
+["Shuri Castle","首里城","Okinawa","memory",26.217009,127.719501,"Palace of the Ryukyu Kingdom, destroyed in 1945, rebuilt, then burned again in 2019. Rebuilding is underway."],
+["Kokusai Street","国際通り","Okinawa","city",26.215147,127.684745,"Naha's 'Miracle Mile', rebuilt quickly after the war, now full of shops selling sea salt and awamori."],
+["Taketomi Island","竹富島","Okinawa","old",24.326876,124.089197,"Red-tiled houses, coral walls and sand streets, travelled by water-buffalo cart."],
+["Kabira Bay","川平湾","Okinawa","coast",24.451014,124.14372,"A bay of layered blues where swimming is banned to protect the black pearl farms."],
+["Hateruma Southernmost Point","波照間島 日本最南端の碑","Okinawa","coast",24.047922,123.794822,"The southernmost inhabited point in Japan, one of the few places in the country where you can see the Southern Cross."],
+["Cape Irizaki, Yonaguni","与那国島 西崎","Okinawa","coast",24.449822,122.9342,"Japan's westernmost point. Taiwan, 111 km away, is visible a few days a year."],
+["Irabu Bridge","伊良部大橋","Okinawa","coast",24.796288,125.24106,"At 3.5 km, the longest toll-free bridge in Japan, across Miyako's blue water."],
+["Nakagusuku Castle","中城城跡","Okinawa","memory",26.283501,127.799671,"Curving limestone walls of a 15th-century gusuku, older than most castles on the mainland."],
+["Sēfa Utaki","斎場御嶽","Okinawa","shrine",26.172066,127.826474,"The most sacred site of the Ryukyu Kingdom: a triangular gap between two huge rocks facing a holy island."],
+["American Village, Chatan","美浜アメリカンビレッジ","Okinawa","weird",26.315877,127.754007,"A seaside mall built in the style of American suburbs, with a Ferris wheel, near the US bases."]
+];
+
+const CATS = {
+  shrine:{en:"Shrines & temples", jp:"寺社", c:"#d7312e"},
+  nature:{en:"Nature", jp:"自然", c:"#2f8a4a"},
+  city:{en:"City & neon", jp:"街", c:"#d1127a"},
+  old:{en:"Castles & old towns", jp:"城下町", c:"#9a5b20"},
+  weird:{en:"Strange & surreal", jp:"珍スポット", c:"#5b45c9"},
+  coast:{en:"Islands & coasts", jp:"海", c:"#0a83b8"},
+  memory:{en:"History & memory", jp:"記憶", c:"#4f5761"}
+};
+const REG = {Hokkaido:["Hokkaido"],Tohoku:["Aomori","Iwate","Miyagi","Akita","Yamagata","Fukushima"],
+  Kanto:["Tokyo","Kanagawa","Saitama","Chiba","Ibaraki","Tochigi","Gunma"],
+  Chubu:["Niigata","Toyama","Ishikawa","Fukui","Yamanashi","Nagano","Gifu","Shizuoka","Aichi"],
+  Kansai:["Kyoto","Osaka","Hyogo","Nara","Wakayama","Mie","Shiga"],
+  Chugoku:["Tottori","Shimane","Okayama","Hiroshima","Yamaguchi"],
+  Shikoku:["Tokushima","Kagawa","Ehime","Kochi"],
+  Kyushu:["Fukuoka","Saga","Nagasaki","Kumamoto","Oita","Miyazaki","Kagoshima"],
+  Okinawa:["Okinawa"]};
+const REG_JP={Hokkaido:"北海道",Tohoku:"東北",Kanto:"関東",Chubu:"中部",Kansai:"関西",Chugoku:"中国",Shikoku:"四国",Kyushu:"九州",Okinawa:"沖縄"};
+const prefReg = {}; for (const [r,ps] of Object.entries(REG)) for (const p of ps) prefReg[p]=r;
+
+const slug = s => s.normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const P = SPOTS.map((s,i)=>({i, n:s[0], j:s[1], p:s[2], c:s[3], lat:s[4], lng:s[5], d:s[6], h:s[7]||0, r:prefReg[s[2]]||"Kanto", id:slug(s[0])}));
+const byId = Object.fromEntries(P.map(p=>[p.id,p]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- state (remembered per browser) ----------
+const store = {get(k,d){try{const v=localStorage.getItem("wojsv:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("wojsv:"+k,JSON.stringify(v))}catch(e){}}};
+let seen = new Set(store.get("seen",[]).filter(id=>byId[id]));
+let selCats = new Set(store.get("cats",[]));   // empty = all
+let selRegs = new Set(store.get("regs",[]));
+let trail = [], cur = null, bag = [];
+
+const pool = () => P.filter(p=>(!selCats.size||selCats.has(p.c))&&(!selRegs.size||selRegs.has(p.r)));
+function refillBag(){
+  const pl = pool(); let unseen = pl.filter(p=>!seen.has(p.id));
+  if(!unseen.length) unseen = pl;          // seen them all: start a fresh lap
+  bag = unseen.map(p=>p.id);
+  for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+}
+function nextId(){
+  const ok = new Set(pool().map(p=>p.id));
+  bag = bag.filter(id=>ok.has(id)&&(!cur||id!==cur.id));
+  if(!bag.length) refillBag();
+  bag = bag.filter(id=>!cur||id!==cur.id||bag.length===1);
+  return bag.pop() || P[Math.random()*P.length|0].id;
+}
+
+// ---------- panorama ----------
+const embedUrl = p => `https://www.google.com/maps/embed?pb=!4v${Date.now()}!6m6!1m5!2m2!1d${p.lat}!2d${p.lng}!3f${p.h}!4f0!5f0.8`;
+const mapsUrl  = p => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}&heading=${p.h}&pitch=0&fov=90`;
+let curtainTimer;
+function go(id, push=true){
+  const p = byId[id]; if(!p) return;
+  if(cur && push && cur.id!==id) trail.push(cur.id);
+  cur = p;
+  const col = CATS[p.c].c;
+  document.documentElement.style.setProperty("--line", col);
+  $("ck").textContent = p.j; $("ce").textContent = p.n + " · " + p.p;
+  $("curtain").classList.remove("off");
+  clearTimeout(curtainTimer); curtainTimer = setTimeout(()=>$("curtain").classList.add("off"), 6000);
+  $("pano").src = embedUrl(p);
+  $("kName").textContent = p.j; $("eName").textContent = p.n;
+  $("tCat").textContent = CATS[p.c].en; $("tPref").textContent = p.p + " · " + p.r;
+  $("desc").textContent = p.d;
+  $("num").textContent = "J·" + String(p.i+1).padStart(3,"0");
+  $("gmaps").href = mapsUrl(p); $("bkLink").href = mapsUrl(p);
+  if(document.body.classList.contains("blocked")){ clearTimeout(curtainTimer); $("curtain").classList.add("off"); }
+  const prev = trail.length ? byId[trail[trail.length-1]] : null;
+  $("prevName").textContent = prev ? prev.j : "—"; $("bPrev").disabled = !prev;
+  seen.add(p.id); store.set("seen",[...seen]);
+  try{ if(location.hash.slice(1)!==p.id) location.replace("#"+p.id) }catch(e){}
+  document.title = p.n + " — Wonders of Japan Street View";
+  drawMap(); renderList();
+}
+$("pano").addEventListener("load", ()=>{ clearTimeout(curtainTimer); curtainTimer=setTimeout(()=>$("curtain").classList.add("off"), 350); });
+
+// If the page sits inside a viewer whose security policy forbids other sites' frames,
+// say so plainly and offer Google Maps instead of leaving a grey "content is blocked" box.
+document.addEventListener("securitypolicyviolation", e=>{
+  if(/frame-src|child-src|default-src/.test(e.effectiveDirective||e.violatedDirective||"") && /google/.test(e.blockedURI||"google")){
+    document.body.classList.add("blocked"); clearTimeout(curtainTimer); $("curtain").classList.add("off");
+  }
+});
+const surprise = () => go(nextId());
+const back = () => { if(!trail.length) return; const id=trail.pop(); go(id,false); };
+
+// ---------- map (a dot map of Japan, drawn from the places themselves) ----------
+const svg = $("mapSvg");
+// Project lng/lat. Okinawa & the far south get tucked into an inset box, like real Japanese maps.
+const MAIN = {x0:129.3,x1:146,y0:30.2,y1:45.7};
+function proj(p){
+  const W=200,H=224;
+  if(p.lat<29){ // inset: Okinawa / Sakishima, top-left (the empty Sea of Japan corner)
+    const ix=(p.lng-122.7)/(128.4-122.7), iy=(27.2-p.lat)/(27.2-23.9);
+    return [10+ix*72, 10+iy*46];
+  }
+  const x=(p.lng-MAIN.x0)/(MAIN.x1-MAIN.x0)*W*.96+4;
+  const y=(MAIN.y1-p.lat)/(MAIN.y1-MAIN.y0)*H*.98+2;
+  return [x,y];
+}
+function drawMap(){
+  const ok = new Set(pool().map(p=>p.id));
+  let s = `<svg viewBox="0 0 208 228" preserveAspectRatio="xMidYMid meet">`;
+  s += `<rect x="2" y="2" width="88" height="62" rx="6" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 3"/>`;
+  for(const p of P){
+    const [x,y]=proj(p);
+    const cls = "d"+(ok.has(p.id)?"":" out")+(seen.has(p.id)?" seen":"");
+    s += `<circle class="${cls}" data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"><title>${esc(p.n)}</title></circle>`;
+  }
+  if(cur){const [x,y]=proj(cur); s+=`<circle class="ping" cx="${x}" cy="${y}" r="5"/><circle class="here" cx="${x}" cy="${y}" r="5"/>`}
+  svg.setAttribute("viewBox","0 0 208 228");
+  svg.innerHTML = s.replace(/^<svg[^>]*>/,"");
+  $("seenCap").textContent = `${seen.size} / ${P.length} visited`;
+}
+svg.addEventListener("click", e=>{ const id=e.target.getAttribute&&e.target.getAttribute("data-id"); if(id) go(id); });
+
+// ---------- filters ----------
+function renderFilters(){
+  $("catChips").innerHTML = Object.entries(CATS).map(([k,v])=>`<button class="chip" style="--c:${v.c}" data-cat="${k}" aria-pressed="${selCats.has(k)}">${esc(v.en)}</button>`).join("");
+  $("regChips").innerHTML = Object.keys(REG).map(r=>`<button class="chip" style="--c:#16181b" data-reg="${r}" aria-pressed="${selRegs.has(r)}">${esc(r)} <span style="opacity:.6;font-weight:500">${REG_JP[r]}</span></button>`).join("");
+  const n = pool().length, u = pool().filter(p=>!seen.has(p.id)).length;
+  $("poolInfo").textContent = `${n} places · ${u} not yet visited`;
+}
+$("filters").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.cat){ const k=b.dataset.cat; selCats.has(k)?selCats.delete(k):selCats.add(k); }
+  else if(b.dataset.reg){ const k=b.dataset.reg; selRegs.has(k)?selRegs.delete(k):selRegs.add(k); }
+  else if(b.id==="fReset"){ selCats.clear(); selRegs.clear(); }
+  else return;
+  if(!pool().length){ selCats.clear(); selRegs.clear(); toast("Nothing matched — showing everything"); }
+  store.set("cats",[...selCats]); store.set("regs",[...selRegs]);
+  bag=[]; renderFilters(); drawMap(); renderList();
+});
+function togglePanel(btn, el, open){
+  open = open ?? !el.classList.contains("open");
+  el.classList.toggle("open", open); btn.setAttribute("aria-expanded", open);
+  return open;
+}
+$("bFilter").onclick = ()=>togglePanel($("bFilter"), $("filters"));
+
+// ---------- list drawer ----------
+function renderList(){
+  if(!$("drawer").classList.contains("open")) return;
+  const q = $("q").value.trim().toLowerCase();
+  const rows = pool().filter(p=>!q || (p.n+" "+p.j+" "+p.p+" "+p.r+" "+CATS[p.c].en+" "+p.d).toLowerCase().includes(q));
+  $("dCount").textContent = `${rows.length} place${rows.length===1?"":"s"}` + (selCats.size||selRegs.size?" (filtered)":"");
+  $("dList").innerHTML = rows.map(p=>`<li><button data-id="${p.id}" class="${seen.has(p.id)?"seen":""}" style="--c:${CATS[p.c].c}"><span class="dot"></span><span class="nm">${esc(p.n)}</span><span class="pf">${esc(p.p)}</span><span class="jp">${esc(p.j)}</span></button></li>`).join("") || `<li style="padding:16px;color:var(--muted)">No places match “${esc(q)}”.</li>`;
+}
+function openList(open){
+  togglePanel($("bList"), $("drawer"), open);
+  $("scrim").classList.toggle("on", $("drawer").classList.contains("open"));
+  if($("drawer").classList.contains("open")){ renderList(); setTimeout(()=>$("q").focus(),50); }
+}
+$("bList").onclick = ()=>openList();
+$("dClose").onclick = ()=>openList(false);
+$("scrim").onclick = ()=>openList(false);
+$("q").addEventListener("input", renderList);
+$("dList").addEventListener("click", e=>{ const b=e.target.closest("button[data-id]"); if(b){ go(b.dataset.id); openList(false); } });
+
+// ---------- buttons & keys ----------
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),1800); }
+$("go").onclick = surprise; $("bNext").onclick = surprise; $("bPrev").onclick = back;
+$("bHide").onclick = ()=>{ const on=document.body.classList.toggle("hide"); $("bHide").setAttribute("aria-pressed",on); };
+$("share").onclick = async ()=>{
+  const url = location.href.split("#")[0] + "#" + cur.id;
+  try{ await navigator.clipboard.writeText(url); toast("Link copied"); }
+  catch(e){ toast("Copy failed — the link is in the address bar"); }
+};
+addEventListener("keydown", e=>{
+  if(e.target.closest("input")) { if(e.key==="Escape") openList(false); return; }
+  if(e.key===" "||e.key==="n"||e.key==="N"){ e.preventDefault(); surprise(); }
+  else if(e.key==="b"||e.key==="B") back();
+  else if(e.key==="h"||e.key==="H") $("bHide").click();
+  else if(e.key==="Escape"){ openList(false); togglePanel($("bFilter"),$("filters"),false); }
+  else if(e.key==="/"){ e.preventDefault(); openList(true); }
+});
+addEventListener("hashchange", ()=>{ const id=location.hash.slice(1); if(byId[id] && (!cur||cur.id!==id)) go(id); });
+
+// ---------- start ----------
+renderFilters();
+const startId = location.hash.slice(1);
+byId[startId] ? go(startId) : surprise();
+}
+</script>
+</body>
+</html>
