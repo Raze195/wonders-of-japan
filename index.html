@@ -134,6 +134,7 @@ body.hide #sign{display:none}
 .sg-meta{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
 .tag{font-size:12px;font-weight:700;color:var(--muted);background:#eceee8;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .tag.cat{background:var(--line);color:#fff}
+.tag.yc{background:#fde6d6;color:#8a3a0c}
 #kName{font-size:clamp(28px,3.4vw,46px);font-weight:900;line-height:1.08;letter-spacing:.04em;margin:2px 0 4px;text-wrap:balance}
 #eName{font-size:17px;font-weight:700;margin:0;color:#2a2e33;text-wrap:balance}
 #desc{margin:0 0 12px;font-size:16px;line-height:1.55;color:#2a2e33;max-width:62ch}
@@ -182,7 +183,7 @@ body.hide #sign{display:none}
   </div>
   <div class="sg-main">
     <div class="sg-name">
-      <div class="sg-meta"><span class="tag cat" id="tCat"></span><span class="tag" id="tPref"></span></div>
+      <div class="sg-meta"><span class="tag cat" id="tCat"></span><span class="tag" id="tPref"></span><span class="tag yc" id="tYc" hidden></span></div>
       <h1 id="kName"></h1>
       <p id="eName"></p>
     </div>
@@ -595,13 +596,13 @@ const SPOTS = [
 ["Kitaguchi Hongū Fuji Sengen","北口本宮冨士浅間神社","Yamanashi","shrine",35.47075,138.79242,"The start of the pilgrims' trail up Mt. Fuji, under giant cedars.","The Yoshida Fire Festival here closes Mt. Fuji's climbing season each August."],
 ["Fuji-Q Highland","富士急ハイランド","Yamanashi","weird",35.48764,138.77917,"Record-breaking roller coasters at the foot of Mt. Fuji.","Its haunted hospital is one of the longest walk-through horror attractions in the world."],
 ["Narusawa Ice Cave","鳴沢氷穴","Yamanashi","nature",35.47479,138.66652,"A lava tube that stays frozen all year."],
-["Kuon-ji","身延山久遠寺","Yamanashi","shrine",35.3975,138.4164,"Head temple of Nichiren Buddhism, up a staircase of 287 steep steps.","A 400-year-old weeping cherry tree blooms in front of the temple."],
+["Kuon-ji","身延山久遠寺","Yamanashi","shrine",35.3975,138.4164,"Head temple of Nichiren Buddhism, up a staircase of 287 steep steps.","A 400-year-old weeping cherry tree blooms in front of the temple.","S2–3"],
 ["Iyashi no Sato Nenba","西湖いやしの里根場","Yamanashi","old",35.505,138.6615,"Thatched village rebuilt after a 1966 landslide, facing Fuji."],
 ["Shiraito Falls","白糸の滝","Shizuoka","nature",36.41028,138.59222,"Hundreds of thin streams of Fuji groundwater pour from a 20 m cliff.","The falls are part of Mt. Fuji's World Heritage listing."],
 ["Atami Sun Beach","熱海サンビーチ","Shizuoka","coast",35.09808,139.07669,"A beach in a hot spring resort city built on steep hills.","A statue on the seafront shows a scene from the novel The Golden Demon."],
 ["Nirayama Reverberatory Furnace","韮山反射炉","Shizuoka","memory",35.03936,138.96203,"An iron-smelting furnace from 1857, built to cast cannons.","It's part of a World Heritage site for Japan's Meiji industrial revolution."],
-["Yume no Tsuribashi","夢の吊橋","Shizuoka","nature",35.18103,138.11228,"A swaying bridge over a turquoise reservoir in the Sumata gorge.","Make a wish in the middle of the bridge and it's said to come true."],
-["Okuōikojō Station","奥大井湖上駅","Shizuoka","rail",35.16783,138.18077,"A station on a thin peninsula in the middle of a lake.","You can walk along a footbridge beside the tracks to the station."],
+["Yume no Tsuribashi","夢の吊橋","Shizuoka","nature",35.18103,138.11228,"A swaying bridge over a turquoise reservoir in the Sumata gorge.","Make a wish in the middle of the bridge and it's said to come true.","S3"],
+["Okuōikojō Station","奥大井湖上駅","Shizuoka","rail",35.16783,138.18077,"A station on a thin peninsula in the middle of a lake.","You can walk along a footbridge beside the tracks to the station.","S3"],
 ["Shin-Kanaya Station","新金谷駅","Shizuoka","rail",34.82618,138.137,"Steam trains still run every day on the Ōigawa Railway.","Steam trains here dress up as Thomas the Tank Engine in summer."],
 ["Kunōzan Tōshō-gū","久能山東照宮","Shizuoka","shrine",34.96483,138.46758,"Tokugawa Ieyasu's first resting place, 1,159 steps above the sea.","The 1,159 steps can be read as 'ichi-ichi-go-ku' — 'always worth seeing'."],
 ["Nihondaira Yume Terrace","日本平夢テラス","Shizuoka","nature",34.97377,138.46574,"A wooden deck with Mt. Fuji across Shimizu harbour.","A ropeway connects it to Kunōzan Tōshō-gū."],
@@ -896,7 +897,53 @@ const SPOTS = [
 ["Shiroyama Observatory","城山展望台","Kagoshima","memory",31.59667,130.55092,"Where Saigō Takamori made his last stand in 1877.","Saigō's last stand inspired the film The Last Samurai."],
 ["Sakima Art Museum","佐喜眞美術館","Okinawa","memory",26.27803,127.77497,"A museum built into the fence line of Futenma air base.","It displays The Battle of Okinawa, a huge painting by Iri and Toshi Maruki."],
 ["Kakazu Heights","嘉数高台公園","Okinawa","memory",26.25861,127.73694,"A WWII battlefield hill overlooking Futenma air base in the middle of the city.","Concrete pillboxes from the battle still stand on the hill."],
-["Kurima Bridge","来間大橋","Okinawa","coast",24.72611,125.26444,"A low bridge to a small island off Miyako."]
+["Kurima Bridge","来間大橋","Okinawa","coast",24.72611,125.26444,"A low bridge to a small island off Miyako."],
+["Kōan Campground, Lake Motosu","浩庵キャンプ場","Yamanashi","camp",35.472733,138.575009,"Where the story begins: a lakeshore campsite with Mt. Fuji rising across Lake Motosu, the scene where Rin and Nadeshiko first meet.","The ¥1,000-note view of Fuji was photographed just up the hill, at Nakanokura Pass.","S1 Ep 1 & 12"],
+["Nakanokura Pass Viewpoint","中之倉峠 展望地","Yamanashi","camp",35.475681,138.572994,"The lookout above Lake Motosu with the exact view of Fuji printed on the ¥1,000 note.","Kōyō Okada's 1935 photograph from this spot became the image of Fuji on Japanese banknotes.","S1 Ep 1"],
+["Uchifuna Station","内船駅","Yamanashi","camp",35.281967,138.464979,"A small station on the JR Minobu Line in the Fuji River valley, close to where the story is set.","","S1 Ep 1"],
+["Nanbu Bridge","南部橋","Yamanashi","camp",35.273872,138.4589,"A bridge over the wide Fuji River in Nanbu town, on the route along the valley.","","S1 Ep 1"],
+["Former Shimobe School (Motosu High model)","旧下部小学校","Yamanashi","camp",35.472011,138.522705,"The closed school building used as the model for the girls' Motosu High School.","","S1"],
+["Kai-Tokiwa Station","甲斐常葉駅","Yamanashi","camp",35.44497,138.476901,"A quiet little Minobu Line station near the model for the girls' school.","","S1 Ep 8"],
+["Minobu Station","身延駅","Yamanashi","camp",35.361164,138.452548,"The station for Minobu, a temple town along the Fuji River.","","S1 Ep 8"],
+["Fumotoppara","ふもとっぱら","Shizuoka","camp",35.398468,138.564954,"A huge grassy campground right at the foot of Mt. Fuji. Rin's winter solo camp here is one of the show's most famous scenes.","","S1 Ep 2–3"],
+["Michi-no-Eki Asagiri Kōgen","道の駅 朝霧高原","Shizuoka","camp",35.413805,138.590857,"A roadside station on the Asagiri plateau, with dairy treats and a big view of Fuji.","","S1 Ep 3"],
+["Fuefukigawa Fruit Park","笛吹川フルーツ公園","Yamanashi","camp",35.701783,138.667317,"A hillside park famous for its night view over the lights of the Kōfu basin.","Its night view over the Kōfu basin is counted among the \"new three great night views\" of Japan.","S1 Ep 4"],
+["Hottarakashi Onsen","ほったらかし温泉","Yamanashi","camp",35.706294,138.652117,"An open-air hot spring on a hillside, facing Mt. Fuji across the Kōfu basin; it opens an hour before sunrise.","Hottarakashi means roughly \"left alone\" — a joke about its no-frills service.","S1 Ep 4"],
+["Pine Wood Auto Campground","パインウッドオートキャンプ場","Yamanashi","camp",35.711952,138.668172,"A small campground in the hills of Yamanashi City, used as the model for the Outdoor Club's first group camp.","","S1 Ep 4–5"],
+["Takabocchi Highlands","高ボッチ高原","Nagano","camp",36.132498,138.036861,"A grassy summit where you can see Lake Suwa and Mt. Fuji at once — Rin's solo camp spot.","Its name is said to come from Daidarabocchi, a giant who sat down here to rest.","S1 Ep 4–5"],
+["Kirigamine Highlands","霧ヶ峰高原","Nagano","camp",36.103,138.196,"Rolling highland meadows that Rin rides through on her scooter.","","S1 Ep 4"],
+["Lake Shibire, Suimeisō","四尾連湖 水明荘","Yamanashi","camp",35.52967,138.517145,"A tiny mountain lake at 850 m with a quiet lakeside campsite, where Rin and Nadeshiko meet their teacher.","A local legend tells of a ghostly ox-demon rising from the lake at night.","S1 Ep 6–7"],
+["Yashajin Pass","夜叉神峠","Yamanashi","camp",35.637462,138.337483,"A mountain pass road that gives a first view of the Southern Alps.","","S1 Ep 9"],
+["Tsuetsuki Pass","杖突峠","Nagano","camp",35.976392,138.129312,"A pass with a sweeping view down over Lake Suwa and the town of Chino.","","S1 Ep 9"],
+["Kōzen-ji","光前寺","Nagano","camp",35.735592,137.897283,"A mountain temple in Komagane with a long cedar-lined approach and glowing moss on its stone walls.","Legend says Hayatarō, a brave dog from this temple, defeated a monster in Shizuoka; his grave is here.","S1 Ep 9"],
+["Komakusa no Yu","こまくさの湯","Nagano","camp",35.744061,137.888175,"A hot spring in Komagane with a view of the Central Alps.","","S1 Ep 9"],
+["Jinbagatayama Campground","陣馬形山キャンプ場","Nagano","camp",35.674091,137.983425,"A free mountaintop campsite with views of both the Central and Southern Alps.","","S1 Ep 10"],
+["Ryūyō Kaiyō Kōen Auto Campground","竜洋海洋公園オートキャンプ場","Shizuoka","camp",34.658506,137.811084,"A seaside campground on the Pacific coast near the mouth of the Tenryū River.","","S2 Ep 2"],
+["Mitsuke Tenjin","見付天神","Shizuoka","camp",34.7238,137.856,"A shrine in Iwata famous for the legend of a brave dog named Shippeitarō.","Its legend's hero, the dog Shippeitarō, is the same dog honoured at Kōzen-ji in Nagano.","S2 Ep 2"],
+["Omaezaki Lighthouse","御前崎灯台","Shizuoka","camp",34.595827,138.225712,"A white lighthouse from 1874 on a windy cape facing the Pacific.","It was built in 1874 by the British engineer Richard Henry Brunton.","S2 Ep 2"],
+["Nagisaen Campground","渚園キャンプ場","Shizuoka","camp",34.698517,137.607207,"A campground on the shore of Lake Hamana, near the giant red torii in the lake.","","S2 Ep 3"],
+["Bentenjima Seaside Park","弁天島海浜公園","Shizuoka","camp",34.689034,137.602603,"A seaside park with a big red torii standing in Lake Hamana.","","S2"],
+["Hamanako-Sakume Station","浜名湖佐久米駅","Shizuoka","camp",34.789129,137.599361,"A tiny lakeside station where flocks of seagulls gather around the platform in winter.","Station staff and visitors feed the gulls, which wheel around arriving trains.","S2"],
+["Sotosotodays Yamanakako Misaki","山中湖みさきキャンプ場","Yamanashi","camp",35.422671,138.892506,"A campground on a cape of Lake Yamanaka with Fuji across the water.","","S2 Ep 5–6"],
+["Nodayama Park Fujikawa Campground","野田山健康緑地公園 富士川キャンプ場","Shizuoka","camp",35.148245,138.59759,"The hilltop park where Nadeshiko makes her first solo camp.","","S2 Ep 7–8"],
+["Camp Koganezaki","キャンプ黄金崎","Shizuoka","camp",34.84297,138.761233,"A clifftop campsite in West Izu facing the sunset over Suruga Bay.","","S2 Ep 11"],
+["Dōgashima Tombolo","堂ヶ島 トンボロ","Shizuoka","camp",34.7785,138.768816,"A sandbar to Sanshiro Island that appears only at low tide.","","S2 Izu"],
+["Darumayama Highlands Campground","だるま山高原キャンプ場","Shizuoka","camp",34.97444,138.854271,"A highland campsite in Izu with a classic view of Fuji over Suruga Bay.","","S2 Ep 12"],
+["Mt. Ōmuro","大室山","Shizuoka","camp",34.9033,139.095,"A perfectly round grassy volcano you ride up by chairlift, then walk around its crater rim.","The whole grassy mountain is set on fire every February to keep its smooth look.","S2 Izu"],
+["Izu Shaboten Zoo","伊豆シャボテン動物公園","Shizuoka","camp",34.907204,139.100859,"A zoo famous for capybaras soaking in hot spring baths.","The capybara baths began in 1982, when a keeper noticed the animals warming themselves in hot water.","S2 Izu"],
+["Shōji Lakeside Camp","精進レークサイドキャンプ場","Yamanashi","camp",35.488376,138.6113,"A campground on Lake Shōji, the smallest of the Fuji Five Lakes.","","S3 Ep 1"],
+["Michi-no-Eki Tsugu Kōgen Green Park","道の駅 つぐ高原グリーンパーク","Aichi","camp",35.20035,137.604806,"A roadside station with a campground in the highlands of northeastern Aichi.","","S3 Ep 1"],
+["Apt Ichishiro Campground","アプトいちしろキャンプ場","Shizuoka","camp",35.167308,138.144814,"A riverside campground beside the rack-railway section of the Ōigawa Railway's Ikawa Line.","The Ikawa Line here uses a rack railway — the only one still running in Japan.","S3 Ep 5–6"],
+["Senzu Station","千頭駅","Shizuoka","camp",35.108106,138.137812,"The mountain station where the Ōigawa Railway's steam trains end and the little Ikawa Line begins.","","S3"],
+["Hōrai Bridge","蓬莱橋","Shizuoka","camp",34.831476,138.1585,"A wooden footbridge across the Ōi River, about 897 m long.","It holds the Guinness record as the world's longest wooden footbridge; locals pun that a \"long tree\" (nagai ki) brings a long life.","S3"],
+["Shiogō Suspension Bridge","塩郷の吊橋","Shizuoka","camp",34.998602,138.089112,"The longest suspension footbridge over the Ōi River, swaying above the railway.","","S3"],
+["Mizugakiyama Nature Park Campground","みずがき山自然公園キャンプ場","Yamanashi","camp",35.896362,138.573704,"A highland campground below the granite spires of Mt. Mizugaki.","","S3 Ep 7–8"],
+["Ōyanagigawa Valley Campground","大柳川渓流キャンプ場","Yamanashi","camp",35.5466,138.4098,"A campground by a gorge of waterfalls and suspension bridges in Fujikawa town.","","S3 Ep 9–10"],
+["Sanogawa River Park","佐野川河川公園","Yamanashi","camp",35.248565,138.509356,"A riverside park in Nanbu town next to Sanogawa Onsen.","","S3 Ep 10–12"],
+["Katsunuma Railway Heritage Park","勝沼鉄道遺産記念公園","Yamanashi","camp",35.672281,138.7426,"An old switchback station turned park, lined with cherry trees in spring.","","S3"],
+["Hamana Lake Flight Park","浜名湖フライトパーク","Shizuoka","camp",34.808,137.593,"A paragliding launch above Lake Hamana with a huge view of the lake.","","S3"],
+["Minobu Shizen no Sato","みのぶ自然の里","Yamanashi","camp",35.343528,138.438224,"The hillside nature park used as the model for the campsite the girls build in the movie.","","Movie"],
+["Yumemiru Kawaguchiko Cottage Tozawa Center","戸沢センター","Yamanashi","camp",35.522733,138.753807,"A cottage campsite above Lake Kawaguchi that appears in the movie.","","Movie"]
 ];
 
 const CATS = {
@@ -907,7 +954,8 @@ const CATS = {
   weird:{en:"Strange & surreal", jp:"珍スポット", c:"#5b45c9"},
   coast:{en:"Islands & coasts", jp:"海", c:"#0a83b8"},
   memory:{en:"History & memory", jp:"記憶", c:"#4f5761"},
-  rail:{en:"Trains & stations", jp:"鉄道", c:"#0f7c6b"}
+  rail:{en:"Trains & stations", jp:"鉄道", c:"#0f7c6b"},
+  camp:{en:"Yuru Camp△ spots", jp:"ゆるキャン△", c:"#d9611c"}
 };
 const REG = {Hokkaido:["Hokkaido"],Tohoku:["Aomori","Iwate","Miyagi","Akita","Yamagata","Fukushima"],
   Kanto:["Tokyo","Kanagawa","Saitama","Chiba","Ibaraki","Tochigi","Gunma"],
@@ -921,7 +969,7 @@ const REG_JP={Hokkaido:"北海道",Tohoku:"東北",Kanto:"関東",Chubu:"中部"
 const prefReg = {}; for (const [r,ps] of Object.entries(REG)) for (const p of ps) prefReg[p]=r;
 
 const slug = s => s.normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-const P = SPOTS.map((s,i)=>({i, n:s[0], j:s[1], p:s[2], c:s[3], lat:s[4], lng:s[5], d:s[6], h:0, f:s[7]||"", r:prefReg[s[2]]||"Kanto", id:slug(s[0])}));
+const P = SPOTS.map((s,i)=>({i, n:s[0], j:s[1], p:s[2], c:s[3], lat:s[4], lng:s[5], d:s[6], h:0, f:s[7]||"", yc:s[8]||"", r:prefReg[s[2]]||"Kanto", id:slug(s[0])}));
 const byId = Object.fromEntries(P.map(p=>[p.id,p]));
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -933,7 +981,8 @@ let selCats = new Set(store.get("cats",[]));   // empty = all
 let selRegs = new Set(store.get("regs",[]));
 let trail = [], cur = null, bag = [];
 
-const pool = () => P.filter(p=>(!selCats.size||selCats.has(p.c))&&(!selRegs.size||selRegs.has(p.r)));
+const inCat = p => selCats.has(p.c) || (p.yc && selCats.has("camp"));
+const pool = () => P.filter(p=>(!selCats.size||inCat(p))&&(!selRegs.size||selRegs.has(p.r)));
 function refillBag(){
   const pl = pool(); let unseen = pl.filter(p=>!seen.has(p.id));
   if(!unseen.length) unseen = pl;          // seen them all: start a fresh lap
@@ -965,6 +1014,7 @@ function go(id, push=true){
   $("kName").textContent = p.j; $("eName").textContent = p.n;
   $("tCat").textContent = CATS[p.c].en; $("tPref").textContent = p.p + " · " + p.r;
   $("desc").textContent = p.d;
+  $("tYc").hidden = !p.yc; $("tYc").textContent = p.yc ? "ゆるキャン△ · " + p.yc : "";
   $("num").textContent = "J·" + String(p.i+1).padStart(3,"0");
   setLinks(p); showFact(p);
   if(document.body.classList.contains("blocked")){ clearTimeout(curtainTimer); $("curtain").classList.add("off"); }
@@ -1062,7 +1112,7 @@ $("bFilter").onclick = ()=>togglePanel($("bFilter"), $("filters"));
 function renderList(){
   if(!$("drawer").classList.contains("open")) return;
   const q = $("q").value.trim().toLowerCase();
-  const rows = pool().filter(p=>!q || (p.n+" "+p.j+" "+p.p+" "+p.r+" "+CATS[p.c].en+" "+p.d+" "+p.f).toLowerCase().includes(q));
+  const rows = pool().filter(p=>!q || (p.n+" "+p.j+" "+p.p+" "+p.r+" "+CATS[p.c].en+" "+p.d+" "+p.f+(p.yc?" yuru camp laid-back camp ゆるキャン "+p.yc:"")).toLowerCase().includes(q));
   $("dCount").textContent = `${rows.length} place${rows.length===1?"":"s"}` + (selCats.size||selRegs.size?" (filtered)":"");
   $("dList").innerHTML = rows.map(p=>`<li><button data-id="${p.id}" class="${seen.has(p.id)?"seen":""}" style="--c:${CATS[p.c].c}"><span class="dot"></span><span class="nm">${esc(p.n)}</span><span class="pf">${esc(p.p)}</span><span class="jp">${esc(p.j)}</span></button></li>`).join("") || `<li style="padding:16px;color:var(--muted)">No places match “${esc(q)}”.</li>`;
 }
