@@ -61,22 +61,50 @@ button{cursor:pointer}
 #curtain .e{opacity:.7;margin-top:8px;font-weight:500}
 #curtain .bar{width:min(320px,70vw);height:4px;background:rgba(255,255,255,.12);border-radius:4px;margin:26px auto 0;overflow:hidden}
 #curtain .bar i{display:block;height:100%;width:40%;background:var(--line);border-radius:4px;animation:slide 1.1s ease-in-out infinite}
-#walk{position:absolute;left:12px;bottom:34px;z-index:3;width:156px;background:rgba(14,16,19,.78);backdrop-filter:blur(8px);border-radius:16px;padding:8px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);user-select:none}
+#sv{position:absolute;inset:0;display:none;background:var(--night)}
+body.svapi #sv{display:block}
+body.svapi #pano{display:none}
+body.svapi.svfallback #sv{display:none}
+body.svapi.svfallback #pano{display:block}
+#walk{position:absolute;left:12px;bottom:34px;z-index:3;width:172px;background:rgba(14,16,19,.8);backdrop-filter:blur(8px);border-radius:16px;padding:8px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);user-select:none}
 body.nowalk #walk{display:none}
-.wk-top{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;font-weight:700;line-height:1.25;min-height:28px;padding:0 2px 6px}
+.wk-top{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;font-weight:700;line-height:1.25;min-height:26px;padding:0 2px 6px}
+body:not(.svapi) .wk-top, body.svfallback .wk-top{display:none}
 #wkDist{opacity:.85}
 .wk-home{border:0;border-radius:8px;background:#fff;color:var(--ink);font-size:12px;font-weight:900;padding:5px 7px;white-space:nowrap}
-.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:44px;gap:4px;justify-content:center}
-.pad button{border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:700;display:grid;place-items:center;padding:0}
-.pad button:hover{background:rgba(255,255,255,.26)}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-auto-rows:44px;gap:4px;justify-content:center}
+.pad button{border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:21px;font-weight:700;display:grid;place-items:center;padding:0}
+.pad button:hover{background:rgba(255,255,255,.28)}
 .pad button:active{background:var(--line)}
 .pad .mid{background:var(--line);font-size:14px;line-height:1;gap:0}
 .pad .mid small{font-size:9.5px;font-weight:700;opacity:.9;margin-top:2px}
 .pad .mid[aria-pressed=true]{background:#fff;color:var(--ink);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,255,255,.25)}}
-.stride{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:6px;background:rgba(255,255,255,.08);border-radius:9px;padding:3px}
-.stride button{border:0;border-radius:7px;background:none;color:#fff;font-size:12px;font-weight:700;padding:6px 0;opacity:.75}
-.stride button[aria-checked=true]{background:#fff;color:var(--ink);opacity:1}
+.wk-api{display:none}
+body.svapi:not(.svfallback) .wk-api{display:grid}
+body.svapi:not(.svfallback) .wk-free{display:none}
+.wk-free p{margin:0 0 6px;font-size:12.5px;line-height:1.35}
+.wk-free .wk-note{opacity:.7;font-size:11.5px}
+.wk-setup{width:100%;border:0;border-radius:9px;background:var(--line);color:#fff;font-weight:900;font-size:12.5px;padding:8px 6px;margin-top:2px}
+.wk-gear{display:none;width:100%;margin-top:6px;border:0;background:none;color:#fff;opacity:.6;font-size:11px;font-weight:700;text-decoration:underline;padding:2px}
+body.svapi .wk-gear{display:block}
+body.svapi .wk-setup{display:none}
+#keydlg{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+#keydlg[hidden]{display:none}
+.kd-card{background:var(--sign);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-size:14.5px;line-height:1.5}
+.kd-card h2{margin:0 0 8px;font-size:22px;font-weight:900}
+.kd-card p{margin:0 0 10px}
+.kd-card ol{margin:0 0 10px;padding-left:20px}
+.kd-card code{background:#eceee8;border-radius:5px;padding:1px 5px;font-size:13px}
+.kd-card a{color:var(--red);font-weight:700}
+.kd-cost{background:#eceee8;border-radius:10px;padding:8px 10px;font-size:13.5px}
+#kdForm{display:flex;gap:8px;margin:12px 0 6px}
+#keyIn{flex:1;min-height:44px;font-size:16px;border:2px solid #d9dbd4;border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace}
+#keyIn:focus{border-color:var(--ink);outline:none}
+.kd-save{border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:900;padding:0 16px;min-height:44px;white-space:nowrap}
+.kd-row{display:flex;gap:14px;align-items:center;justify-content:flex-end;font-size:13.5px}
+#kdStatus{margin-right:auto;color:var(--muted)}
+@media(max-width:640px){#walk{width:150px;padding:6px;bottom:30px;left:8px}.pad{grid-template-columns:repeat(3,42px);grid-auto-rows:38px;gap:3px}.pad button{font-size:18px}.pad .mid small{display:none}.wk-top{font-size:10.5px}.wk-free p{font-size:11.5px}.wk-free .wk-note{display:none}}
 #stepPill{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:rgba(14,16,19,.8);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #stepPill.on{opacity:1}
 @media(max-width:640px){#walk{width:128px;padding:6px;bottom:30px;left:8px}.pad{grid-template-columns:repeat(3,36px);grid-auto-rows:36px;gap:3px}.pad button{font-size:17px}.pad .mid small{display:none}.wk-top{font-size:10.5px}}
@@ -104,16 +132,20 @@ body.blocked #blocked{display:grid}
     </div>
   </div>
   <div id="curtain"><div class="dest"><div class="k" id="ck">日本</div><div class="e" id="ce">Finding somewhere wonderful…</div><div class="bar"><i></i></div></div></div>
-  <div id="walk" aria-label="Walk around this place">
+  <div id="sv" aria-label="Street View panorama"></div>
+  <div id="walk" aria-label="Walk around">
     <div class="wk-top"><span id="wkDist">You're at the spot</span><button id="wkHome" class="wk-home" hidden title="Back to the spot (R)">⟲ Back</button></div>
-    <div class="pad">
-      <button data-deg="315" aria-label="Walk north-west">↖</button><button data-deg="0" aria-label="Walk north (W)">↑</button><button data-deg="45" aria-label="Walk north-east">↗</button>
-      <button data-deg="270" aria-label="Walk west (A)">←</button><button id="wkWander" class="mid" aria-pressed="false" title="Wander on your own (F)"><span class="wico">▶</span><small>wander</small></button><button data-deg="90" aria-label="Walk east (D)">→</button>
-      <button data-deg="225" aria-label="Walk south-west">↙</button><button data-deg="180" aria-label="Walk south (S)">↓</button><button data-deg="135" aria-label="Walk south-east">↘</button>
+    <div class="pad wk-api">
+      <span></span><button data-act="fwd" aria-label="Step forward (W)" title="Step forward (W)">↑</button><span></span>
+      <button data-act="left" aria-label="Turn left (A)" title="Turn left (A)">↺</button><button id="wkWander" class="mid" aria-pressed="false" title="Walk on by itself (F)"><span class="wico">▶</span><small>wander</small></button><button data-act="right" aria-label="Turn right (D)" title="Turn right (D)">↻</button>
+      <span></span><button data-act="back" aria-label="Step back (S)" title="Step back (S)">↓</button><span></span>
     </div>
-    <div class="stride" role="radiogroup" aria-label="Stride">
-      <button data-m="40" role="radio">Walk</button><button data-m="150" role="radio">Jog</button><button data-m="600" role="radio">Fly</button>
+    <div class="wk-free">
+      <p><b>To walk:</b> click the white arrows or the road in the picture. Drag to look around.</p>
+      <p class="wk-note">Visitor 360° photos are single spots — there's nowhere to walk from them.</p>
+      <button id="wkSetup" class="wk-setup">Get step-by-step walking</button>
     </div>
+    <button id="wkKey" class="wk-gear" title="Street View key settings">Key settings</button>
   </div>
 </main>
 
@@ -129,6 +161,22 @@ body.blocked #blocked{display:grid}
 #filters .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
 .link{background:none;border:0;color:var(--red);font-weight:700;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
 </style>
+<div id="keydlg" role="dialog" aria-modal="true" aria-labelledby="kdTitle" hidden>
+  <div class="kd-card">
+    <h2 id="kdTitle">Step-by-step walking</h2>
+    <p>Without a key, the site uses Google's free Street View embed. You can walk on Google's own street imagery by clicking the arrows in the picture, but many places open on a visitor's 360° photo, which is a dead end, and some spots have nothing nearby at all.</p>
+    <p>With your own <b>Google Maps JavaScript API key</b>, every place snaps to the nearest real panorama, and the walking pad steps along the street one panorama at a time — a few metres per step, exactly like Google Street View.</p>
+    <ol>
+      <li>Open the <a href="https://console.cloud.google.com/google/maps-apis/start" target="_blank" rel="noopener">Google Maps Platform console</a> and create a project (Google asks for a billing account).</li>
+      <li>Enable <b>Maps JavaScript API</b>, then create an API key under <i>Keys &amp; Credentials</i>.</li>
+      <li>Restrict the key to <b>Websites</b>: <code>raze195.github.io/*</code> and to the Maps JavaScript API only.</li>
+      <li>Paste it here. It's saved only in this browser.</li>
+    </ol>
+    <p class="kd-cost">Cost: Google includes 5,000 Street View panorama loads free each month; after that it's $14 per 1,000. Setting a daily quota on the API in the console stops it there.</p>
+    <form id="kdForm"><input id="keyIn" type="text" autocomplete="off" spellcheck="false" placeholder="Paste your API key (starts with AIza…)" aria-label="Google Maps API key"><button type="submit" class="kd-save">Save &amp; use</button></form>
+    <div class="kd-row"><span id="kdStatus"></span><button id="kdRemove" class="link" hidden>Remove key</button><button id="kdClose" class="link">Close</button></div>
+  </div>
+</div>
 <div id="filters" role="dialog" aria-label="Filter places">
   <h3>What kind of place</h3>
   <div class="chips" id="catChips"></div>
@@ -210,7 +258,7 @@ body.hide #sign{display:none}
         <a class="sbtn" id="gmaps" href="#" target="_blank" rel="noopener" title="Open this spot in Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="lbl">Maps</span></a>
         <button class="sbtn" id="share" title="Copy a link to this place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg><span class="lbl">Link</span></button>
       </div>
-      <div class="keys"><kbd>Space</kbd> somewhere new · <kbd>B</kbd> back · <kbd>H</kbd> hide sign · <kbd>W A S D</kbd> walk · <kbd>F</kbd> wander · <kbd>R</kbd> return · <kbd>/</kbd> search</div>
+      <div class="keys"><kbd>Space</kbd> somewhere new · <kbd>B</kbd> back · <kbd>H</kbd> hide sign · <kbd>W S</kbd> step · <kbd>A D</kbd> turn · <kbd>F</kbd> wander · <kbd>R</kbd> return · <kbd>/</kbd> search</div>
     </div>
     <div id="map" aria-label="Map of Japan: every dot is a place; click one to go there"><svg id="mapSvg" role="img"></svg><div id="seenCap"></div></div>
   </div>
@@ -980,7 +1028,7 @@ function go(id, push=true){
   $("curtain").classList.remove("off");
   clearTimeout(curtainTimer); curtainTimer = setTimeout(()=>$("curtain").classList.add("off"), 6000);
   stopWander(); here = {lat:p.lat, lng:p.lng}; heading = p.h;
-  $("pano").src = embedUrl(here.lat, here.lng, heading);
+  showSpot(p);
   $("kName").textContent = p.j; $("eName").textContent = p.n;
   $("tCat").textContent = CATS[p.c].en; $("tPref").textContent = p.p + " · " + p.r;
   $("desc").textContent = p.d;
@@ -1004,56 +1052,167 @@ document.addEventListener("securitypolicyviolation", e=>{
   }
 });
 // ---------- walking ----------
-// Street View has no public "what's next to me" lookup without an API key, so walking moves
-// the viewpoint a set distance in a compass direction and lets the embed snap to the nearest panorama.
+// Two engines:
+//  • "embed" (no key): Google's free embed. Walking happens inside the picture (arrows / click the road);
+//    the page can't see or steer it, so the pad shows instructions instead of guessing coordinates.
+//  • "api" (the visitor's own Maps JavaScript API key): a real StreetViewPanorama. Every place snaps to the
+//    nearest panorama, and the pad follows Street View's own links — one panorama (a few metres) per step.
 const DIRS = ["north","north-east","east","south-east","south","south-west","west","north-west"];
 const dirName = d => DIRS[Math.round(((d%360)+360)%360/45)%8];
-let stride = 40; try{ stride = +store.get("stride",40) || 40 }catch(e){}
-let wanderTimer = null;
-function setLinks(){ const u = mapsUrl(here.lat, here.lng, heading); $("gmaps").href = u; $("bkLink").href = u; }
 function distM(a,b){ const R=6371000, r=Math.PI/180, dLa=(b.lat-a.lat)*r, dLo=(b.lng-a.lng)*r;
   const h=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 function bearing(a,b){ const r=Math.PI/180, y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),
   x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r); return (Math.atan2(y,x)/r+360)%360; }
-const fmtM = m => m < 950 ? `${Math.round(m/10)*10 || Math.round(m)} m` : `${(m/1000).toFixed(m<9500?1:0)} km`;
+const fmtM = m => m < 950 ? `${Math.max(1,Math.round(m))} m` : `${(m/1000).toFixed(m<9500?1:0)} km`;
+const angDiff = (a,b) => Math.abs(((a-b+540)%360)-180);
+function pill(t){ const el=$("stepPill"); el.textContent=t; el.classList.add("on"); clearTimeout(pill.t); pill.t=setTimeout(()=>el.classList.remove("on"),1800); }
+function setLinks(){ const u = mapsUrl(here.lat, here.lng, heading); $("gmaps").href = u; $("bkLink").href = u; }
 function updateDist(){
   if(!cur||!here) return;
   const d = distM(cur, here);
-  if(d < 8){ $("wkDist").textContent = "You're at the spot"; $("wkHome").hidden = true; }
+  if(d < 6){ $("wkDist").textContent = "You're at the spot"; $("wkHome").hidden = true; }
   else { $("wkDist").textContent = `${fmtM(d)} ${dirName(bearing(cur,here))}`; $("wkHome").hidden = false; }
 }
-function pill(t){ const el=$("stepPill"); el.textContent=t; el.classList.add("on"); clearTimeout(pill.t); pill.t=setTimeout(()=>el.classList.remove("on"),1600); }
-function step(deg, m=stride, quiet=false){
-  if(!here) return;
-  deg = ((deg%360)+360)%360; heading = deg;
-  const r = Math.PI/180;
-  here = { lat: here.lat + m*Math.cos(deg*r)/111320,
-           lng: here.lng + m*Math.sin(deg*r)/(111320*Math.cos(here.lat*r)) };
-  $("pano").src = embedUrl(here.lat, here.lng, heading);
-  setLinks(); updateDist();
-  if(!quiet) pill(`${m>=600?"Flying":m>=150?"Jogging":"Walking"} ${dirName(deg)} · ${fmtM(m)}`);
+
+let KEY = ""; try{ KEY = localStorage.getItem("wojsv:gkey") || "" }catch(e){}
+let gmaps = null, svp = null, svs = null, apiState = KEY ? "loading" : "off", spotToken = 0, homePano = null, homeHead = 0;
+const apiOn = () => apiState === "ready";
+
+function embedSpot(p){
+  document.body.classList.add("svfallback");
+  $("pano").src = embedUrl(p.lat, p.lng, p.h);
 }
-function goHome(){ if(!cur) return; stopWander(); here={lat:cur.lat,lng:cur.lng}; heading=cur.h; $("pano").src=embedUrl(here.lat,here.lng,heading); setLinks(); updateDist(); pill("Back at " + cur.n); }
+function showSpot(p){
+  if(apiOn()) return showSpotAPI(p);
+  if(apiState === "loading") return;          // the API will show it as soon as it's ready
+  $("pano").src = embedUrl(p.lat, p.lng, p.h);
+}
+function loadGoogleMaps(key){
+  return new Promise((res, rej)=>{
+    const t = setTimeout(()=>rej(new Error("Google Maps didn't load (timeout).")), 15000);
+    window.__wojInit = ()=>{ clearTimeout(t); res(window.google.maps); };
+    window.gm_authFailure = ()=> apiFailed("Google rejected this key. Check that Maps JavaScript API is enabled and the key allows this website.");
+    const sc = document.createElement("script");
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=__wojInit&loading=async`;
+    sc.async = true; sc.onerror = ()=>{ clearTimeout(t); rej(new Error("Google Maps couldn't be loaded here.")); };
+    document.head.append(sc);
+  });
+}
+async function startAPI(){
+  apiState = "loading";
+  try{
+    gmaps = await loadGoogleMaps(KEY);
+    svs = new gmaps.StreetViewService();
+    svp = new gmaps.StreetViewPanorama($("sv"), {
+      visible:true, clickToGo:true, linksControl:true, panControl:true, zoomControl:true, addressControl:true,
+      fullscreenControl:true, motionTracking:false, motionTrackingControl:false, showRoadLabels:true, enableCloseButton:false });
+    svp.addListener("position_changed", ()=>{ const ll=svp.getPosition(); if(!ll) return; here={lat:ll.lat(), lng:ll.lng()}; updateDist(); setLinks(); });
+    svp.addListener("pov_changed", ()=>{ heading = svp.getPov().heading; });
+    svp.addListener("status_changed", ()=>{ if(svp.getStatus()==="OK"){ clearTimeout(curtainTimer); curtainTimer=setTimeout(()=>$("curtain").classList.add("off"), 250); } });
+    apiState = "ready"; document.body.classList.add("svapi");
+    if(cur) showSpotAPI(cur);
+  }catch(e){ apiFailed(e.message); }
+}
+function apiFailed(msg){
+  const wasReady = apiState === "ready";
+  apiState = "failed"; stopWander();
+  document.body.classList.remove("svapi","svfallback");
+  $("kdStatus").textContent = msg;
+  toast(msg.length > 60 ? "Street View key didn't work — using the free mode" : msg);
+  if(cur) $("pano").src = embedUrl(cur.lat, cur.lng, cur.h);
+  if(!wasReady) $("curtain").classList.add("off");
+}
+async function findPano(p){
+  const S = gmaps.StreetViewSource || {}, NEAR = (gmaps.StreetViewPreference||{}).NEAREST;
+  const loc = {lat:p.lat, lng:p.lng};
+  const tries = [ {radius:60}, {radius:300, sources:[S.OUTDOOR]}, {radius:1500, sources:[S.OUTDOOR]}, {radius:5000} ];
+  for(const t of tries){
+    try{
+      const req = Object.assign({location:loc, preference:NEAR}, t);
+      if(!t.sources || !t.sources[0]) delete req.sources;
+      const r = await svs.getPanorama(req);
+      if(r && r.data && r.data.location && r.data.location.pano) return r.data;
+    }catch(e){ /* nothing within this radius — widen */ }
+  }
+  return null;
+}
+async function showSpotAPI(p){
+  const tok = ++spotToken;
+  const d = await findPano(p);
+  if(tok !== spotToken) return;                       // the visitor already moved on
+  if(!d){ embedSpot(p); pill("No Street View near this one — showing the photo spot"); return; }
+  document.body.classList.remove("svfallback");
+  const ll = d.location.latLng, at = {lat:ll.lat(), lng:ll.lng()};
+  const h = distM(p, at) > 12 ? bearing(at, p) : p.h;   // if we had to move, face the landmark
+  homePano = d.location.pano; homeHead = h;
+  svp.setPano(homePano); svp.setPov({heading:h, pitch:0}); svp.setZoom(1);
+  here = at; heading = h; updateDist(); setLinks();
+}
+function stepAPI(backwards=false){
+  if(!apiOn() || document.body.classList.contains("svfallback")) return false;
+  const links = (svp.getLinks() || []).filter(l=>l && l.pano);
+  const pov = svp.getPov();
+  if(!links.length){ pill("This is a single 360° photo — nowhere to walk. Try ⟲ Back or another place."); return false; }
+  const want = backwards ? (pov.heading+180)%360 : pov.heading;
+  let best = links[0]; for(const l of links) if(angDiff(l.heading,want) < angDiff(best.heading,want)) best = l;
+  if(angDiff(best.heading,want) > 70){ pill(backwards ? "No road behind you — turn around" : "No road straight ahead — turn ↺ ↻ to face one"); return false; }
+  svp.setPano(best.pano);
+  svp.setPov({heading: backwards ? pov.heading : best.heading, pitch: pov.pitch});
+  return true;
+}
+function turnAPI(deg){ if(!apiOn()) return; const pov=svp.getPov(); svp.setPov({heading:(pov.heading+deg+360)%360, pitch:pov.pitch}); }
+function goHome(){
+  if(!cur) return; stopWander();
+  if(apiOn() && homePano && !document.body.classList.contains("svfallback")){ svp.setPano(homePano); svp.setPov({heading:homeHead,pitch:0}); }
+  else $("pano").src = embedUrl(cur.lat, cur.lng, cur.h);
+  pill("Back at " + cur.n);
+}
+let wanderTimer = null;
 function stopWander(){ clearInterval(wanderTimer); wanderTimer=null; const b=$("wkWander"); if(b){ b.setAttribute("aria-pressed","false"); b.querySelector(".wico").textContent="▶"; } }
-function toggleWander(){
-  if(wanderTimer){ stopWander(); pill("Stopped wandering"); return; }
-  const b=$("wkWander"); b.setAttribute("aria-pressed","true"); b.querySelector(".wico").textContent="❚❚";
-  const tick = ()=> step(heading + (Math.random()*80-40), stride, true);
-  pill(`Wandering ${dirName(heading)} — tap a direction to steer`); tick();
-  wanderTimer = setInterval(tick, 7000);
+function wanderTick(){
+  if(stepAPI(false)) return;
+  const links = (svp.getLinks()||[]).filter(l=>l&&l.pano);
+  if(!links.length){ stopWander(); return; }
+  const pov = svp.getPov();             // at a dead end or a junction we can't go straight: pick another road
+  const others = links.filter(l=>angDiff(l.heading,(pov.heading+180)%360) > 30);
+  const pick = (others.length ? others : links)[Math.random()*(others.length||links.length)|0];
+  svp.setPano(pick.pano); svp.setPov({heading:pick.heading, pitch:pov.pitch});
 }
-function setStride(m){ stride=m; store.set("stride",m); document.querySelectorAll(".stride button").forEach(b=>b.setAttribute("aria-checked", +b.dataset.m===m)); }
+function toggleWander(){
+  if(!apiOn() || document.body.classList.contains("svfallback")) return openKey();
+  if(wanderTimer){ stopWander(); pill("Stopped"); return; }
+  const b=$("wkWander"); b.setAttribute("aria-pressed","true"); b.querySelector(".wico").textContent="❚❚";
+  pill("Walking on its own — turn to steer, ❚❚ to stop"); wanderTick();
+  wanderTimer = setInterval(wanderTick, 2200);
+}
 document.querySelector(".pad").addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   if(b.id==="wkWander") return toggleWander();
-  step(+b.dataset.deg);
+  const a=b.dataset.act;
+  if(a==="fwd") stepAPI(false); else if(a==="back") stepAPI(true);
+  else if(a==="left") turnAPI(-45); else if(a==="right") turnAPI(45);
 });
-document.querySelector(".stride").addEventListener("click", e=>{ const b=e.target.closest("button[data-m]"); if(b) setStride(+b.dataset.m); });
 $("wkHome").onclick = goHome;
 $("bWalk").onclick = ()=>{ const off=document.body.classList.toggle("nowalk"); $("bWalk").setAttribute("aria-pressed", !off); store.set("walkpad", !off); };
 if(store.get("walkpad", true)===false){ document.body.classList.add("nowalk"); $("bWalk").setAttribute("aria-pressed","false"); }
-setStride(stride);
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) stopWander(); });
+
+// key dialog
+function openKey(){ $("keyIn").value = KEY; $("kdRemove").hidden = !KEY;
+  $("kdStatus").textContent = apiOn() ? "Step-by-step walking is on." : (apiState==="failed" ? $("kdStatus").textContent : "");
+  $("keydlg").hidden = false; setTimeout(()=>$("keyIn").focus(), 30); }
+function closeKey(){ $("keydlg").hidden = true; }
+$("wkSetup").onclick = openKey; $("wkKey").onclick = openKey; $("kdClose").onclick = closeKey;
+$("keydlg").addEventListener("click", e=>{ if(e.target.id==="keydlg") closeKey(); });
+$("kdForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const k = $("keyIn").value.trim();
+  if(!/^[A-Za-z0-9_\-]{30,60}$/.test(k)){ $("kdStatus").textContent = "That doesn't look like a Google API key."; return; }
+  try{ localStorage.setItem("wojsv:gkey", k) }catch(err){}
+  // Google Maps can only be loaded once per page, so reload to switch engines cleanly.
+  location.reload();
+});
+$("kdRemove").onclick = ()=>{ try{ localStorage.removeItem("wojsv:gkey") }catch(err){} location.reload(); };
 const surprise = () => go(nextId());
 const back = () => { if(!trail.length) return; const id=trail.pop(); go(id,false); };
 
@@ -1140,22 +1299,26 @@ $("share").onclick = async ()=>{
   catch(e){ toast("Copy failed — the link is in the address bar"); }
 };
 addEventListener("keydown", e=>{
-  if(e.target.closest("input")) { if(e.key==="Escape") openList(false); return; }
+  if(e.target.closest("input")) { if(e.key==="Escape"){ openList(false); closeKey(); } return; }
+  if(!$("keydlg").hidden){ if(e.key==="Escape") closeKey(); return; }
   if(e.key===" "||e.key==="n"||e.key==="N"){ e.preventDefault(); surprise(); }
   else if(e.key==="b"||e.key==="B") back();
   else if(e.key==="h"||e.key==="H") $("bHide").click();
-  else if(e.key==="Escape"){ openList(false); togglePanel($("bFilter"),$("filters"),false); }
+  else if(e.key==="Escape"){ openList(false); closeKey(); togglePanel($("bFilter"),$("filters"),false); }
   else if(e.key==="/"){ e.preventDefault(); openList(true); }
-  else if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"){ e.preventDefault(); step(0); }
-  else if(e.key==="ArrowDown"||e.key==="s"||e.key==="S"){ e.preventDefault(); step(180); }
-  else if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){ e.preventDefault(); step(270); }
-  else if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){ e.preventDefault(); step(90); }
+  else if(e.target.closest && e.target.closest("#sv")) return;   // Street View handles its own arrow keys
+  else if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"){ e.preventDefault(); apiOn()? stepAPI(false) : pill("Click the arrows in the picture to walk"); }
+  else if(e.key==="ArrowDown"||e.key==="s"||e.key==="S"){ e.preventDefault(); apiOn()? stepAPI(true) : pill("Click the arrows in the picture to walk"); }
+  else if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){ e.preventDefault(); turnAPI(-45); }
+  else if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){ e.preventDefault(); turnAPI(45); }
   else if(e.key==="f"||e.key==="F") toggleWander();
   else if(e.key==="r"||e.key==="R") goHome();
 });
 addEventListener("hashchange", ()=>{ const id=location.hash.slice(1); if(byId[id] && (!cur||cur.id!==id)) go(id); });
 
 // ---------- start ----------
+window.__woj = { get sv(){ return svp }, showSpotAPI, stepAPI };
+if(KEY) startAPI();
 renderFilters();
 const startId = location.hash.slice(1);
 byId[startId] ? go(startId) : surprise();
